@@ -7814,14 +7814,18 @@ async function sendPersonalFilingUpdate(alert, filing) {
   const filedAt = filing.filedAt
     ? `${new Date(filing.filedAt).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET`
     : 'Time unavailable';
-  const heading = `⚠ New SEC filing — $${alert.ticker} (${filing.form}) · ${filedAt}`;
+  const sideLabel = alert.direction === 'SHORT' || alert.isShort === true ? ' (*SHORT*)'
+    : alert.direction === 'LONG' || alert.isShort === false ? ' (*LONG*)'
+    : '';
+  const status = `↳ **$${alert.ticker}**${sideLabel} has a new SEC filing`;
   const summary = (Array.isArray(filing.bullets) ? filing.bullets : [])
     .slice(0, 5)
     .map(item => `• ${String(item)}`)
     .join('\n');
+  const filingDetails = `**${filing.form}** · ${filedAt}`;
   const link = filing.documentUrl || 'https://www.sec.gov/edgar/search/';
-  const summaryLimit = Math.max(0, 1900 - heading.length - link.length - 2);
-  const content = [heading, summary.slice(0, summaryLimit), link].filter(Boolean).join('\n');
+  const summaryLimit = Math.max(0, 1900 - status.length - filingDetails.length - link.length - 3);
+  const content = [status, filingDetails, summary.slice(0, summaryLimit), link].filter(Boolean).join('\n');
 
   try {
     const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
@@ -8006,7 +8010,7 @@ async function monitorFilingRecordInternal(recordId) {
       });
 
     const bullets = [];
-    if (filing.items) bullets.push(`SEC items: ${filing.items}`);
+    if (filing.items) bullets.push(`Forms: ${filing.items}`);
     if (itemCodes.length) bullets.push(`Sections reported: ${itemCodes.slice(0, 5).join(', ')}`);
     for (const item of keyItems) {
       if (bullets.length >= 5) break;
