@@ -7785,6 +7785,318 @@ app.get('/logs/stocks.json', (req, res) => {
   }
 });
 
+const filingMonitorCache = new Map();
+const filingSubmissionsCache = new Map();
+const filingMonitorInFlight = new Map();
+const filingDiscordNotificationsInFlight = new Set();
+
+function readFilingTrackedStocks() {
+  if (!fs.existsSync(CONFIG.STOCKS_FILE)) return [];
+  const content = fs.readFileSync(CONFIG.STOCKS_FILE, 'utf8').trim();
+  if (!content) return [];
+  const stocks = JSON.parse(content);
+  if (!Array.isArray(stocks)) throw new Error(`${CONFIG.STOCKS_FILE} must contain a JSON array`);
+  return stocks;
+}
+
+function persistFilingTrackedStocks(stocks) {
+  fs.writeFileSync(CONFIG.STOCKS_FILE, JSON.stringify(stocks, null, 2));
+  pushToGistOnly();
+}
+
+async function sendPersonalFilingUpdate(alert, filing) {
+  if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED || !CONFIG.PERSONAL_WEBHOOK_ENABLED) return false;
+  if (!CONFIG.PERSONAL_WEBHOOK_URL) {
+    log('WARN', 'Personal webhook is enabled but its URL is not configured; SEC filing notification was not sent');
+    return false;
+  }
+
+  const filedAt = filing.filedAt
+    ? `${new Date(filing.filedAt).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET`
+    : 'Time unavailable';
+  const heading = `⚠ New SEC filing — $${alert.ticker} (${filing.form}) · ${filedAt}`;
+  const summary = (Array.isArray(filing.bullets) ? filing.bullets : [])
+    .slice(0, 5)
+    .map(item => `• ${String(item)}`)
+    .join('\n');
+  const link = filing.documentUrl || 'https://www.sec.gov/edgar/search/';
+  const summaryLimit = Math.max(0, 1900 - heading.length - link.length - 2);
+  const content = [heading, summary.slice(0, summaryLimit), link].filter(Boolean).join('\n');
+
+  try {
+    const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+      timeout: 5000
+    });
+    if (!response.ok) {
+      log('WARN', `Personal SEC filing webhook returned HTTP ${response.status} for $${alert.ticker}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    log('ERROR', `Personal SEC filing webhook failed for $${alert.ticker}: ${err.message}`);
+    return false;
+  }
+}
+
+function queueFilingDiscordNotifications(recordId) {
+  if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED || !CONFIG.PERSONAL_WEBHOOK_ENABLED || !CONFIG.PERSONAL_WEBHOOK_URL) return;
+
+  let stocks;
+  try {
+    stocks = readFilingTrackedStocks();
+  } catch (err) {
+    log('ERROR', `Unable to read ${CONFIG.STOCKS_FILE} before sending SEC filing notifications: ${err.message}`);
+    return;
+  }
+
+  const alert = stocks.find(stock => stock.recordId === recordId);
+  if (!alert || !Array.isArray(alert.newFilings)) return;
+
+  for (const filing of alert.newFilings) {
+    if (!filing.accession || filing.discordNotifiedAt) continue;
+    const notificationKey = `${recordId}:${filing.accession}`;
+    if (filingDiscordNotificationsInFlight.has(notificationKey)) continue;
+    filingDiscordNotificationsInFlight.add(notificationKey);
+
+    setImmediate(async () => {
+      try {
+        const sent = await sendPersonalFilingUpdate(alert, filing);
+        if (!sent) return;
+
+        const latestStocks = readFilingTrackedStocks();
+        const latestAlert = latestStocks.find(stock => stock.recordId === recordId);
+        const latestFiling = latestAlert?.newFilings?.find(item => item.accession === filing.accession);
+        if (!latestFiling || latestFiling.discordNotifiedAt) return;
+
+        latestFiling.discordNotifiedAt = new Date().toISOString();
+        persistFilingTrackedStocks(latestStocks);
+        log('INFO', `Sent personal SEC filing notification for $${alert.ticker} (${filing.form})`);
+      } catch (err) {
+        log('ERROR', `Unable to record SEC filing notification for $${alert.ticker}: ${err.message}`);
+      } finally {
+        filingDiscordNotificationsInFlight.delete(notificationKey);
+      }
+    });
+  }
+}
+
+async function getSecRecentFilings(cik) {
+  const now = Date.now();
+  const cached = filingSubmissionsCache.get(cik);
+  if (cached && cached.expiresAt > now) return cached.data;
+
+  const padded = cik.padStart(10, '0');
+  await wait(250);
+  const response = await fetchWithTimeout(`https://data.sec.gov/submissions/CIK${padded}.json`, CONFIG.SEC_FETCH_TIMEOUT, {
+    headers: {
+      'User-Agent': 'SEC-Bot/1.0 (sendmebsvv@outlook.com)',
+      'Accept': 'application/json'
+    }
+  });
+  if (!response.ok) throw new Error(`SEC submissions returned HTTP ${response.status}`);
+
+  const data = await response.json();
+  filingSubmissionsCache.set(cik, { expiresAt: now + 60000, data });
+  while (filingSubmissionsCache.size > 200) {
+    const oldestKey = filingSubmissionsCache.keys().next().value;
+    filingSubmissionsCache.delete(oldestKey);
+  }
+  return data;
+}
+
+async function monitorFilingRecord(recordId) {
+  const existingRun = filingMonitorInFlight.get(recordId);
+  if (existingRun) return existingRun;
+
+  const run = monitorFilingRecordInternal(recordId);
+  filingMonitorInFlight.set(recordId, run);
+  try {
+    return await run;
+  } finally {
+    if (filingMonitorInFlight.get(recordId) === run) filingMonitorInFlight.delete(recordId);
+  }
+}
+
+async function monitorFilingRecordInternal(recordId) {
+  const stocks = readFilingTrackedStocks();
+  const alert = stocks.find(stock => stock.recordId === recordId);
+  if (!alert) throw new Error('Alert record was not found');
+
+  const cik = String(alert.cik || '').replace(/\D/g, '');
+  if (!cik) throw new Error('Alert record has no valid CIK');
+  const alertStart = Date.parse(alert.recordedAt);
+  const alertEnd = Date.parse(alert.expiresAt);
+  if (!Number.isFinite(alertStart) || !Number.isFinite(alertEnd)) {
+    throw new Error('Alert record has an invalid filing-monitor time window');
+  }
+
+  const now = Date.now();
+  const cacheKey = `${recordId}-${alertStart}-${alertEnd}`;
+  const cached = filingMonitorCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    queueFilingDiscordNotifications(recordId);
+    return cached.payload;
+  }
+
+  const trackedFilings = Array.isArray(alert.newFilings) ? alert.newFilings : [];
+  const knownAccessions = new Set(trackedFilings.map(filing => filing.accession).filter(Boolean));
+  const boundedEnd = Math.min(alertEnd, now);
+  const matching = [];
+
+  if (alertStart <= now && boundedEnd > alertStart) {
+    const data = await getSecRecentFilings(cik);
+    const recent = data.filings?.recent;
+    const materialFormPattern = /^(8-K(?:\/A)?|6-K(?:\/A)?|424B[1-5]|S-[123]|S-[123]\/A|F-[123]|F-[123]\/A)$/i;
+    const count = Array.isArray(recent?.form) ? recent.form.length : 0;
+
+    for (let i = 0; i < count && matching.length < 5; i++) {
+      const form = String(recent.form[i] || '');
+      if (!materialFormPattern.test(form)) continue;
+
+      const filedAt = String(recent.acceptanceDateTime?.[i] || recent.filingDate?.[i] || '');
+      const filedMs = Date.parse(
+        filedAt.length === 14
+          ? `${filedAt.slice(0, 4)}-${filedAt.slice(4, 6)}-${filedAt.slice(6, 8)}T${filedAt.slice(8, 10)}:${filedAt.slice(10, 12)}:${filedAt.slice(12, 14)}Z`
+          : filedAt
+      );
+      if (!Number.isFinite(filedMs) || filedMs <= alertStart || filedMs > boundedEnd) continue;
+
+      const accession = String(recent.accessionNumber?.[i] || '');
+      if (!accession || knownAccessions.has(accession)) continue;
+
+      const primaryDocument = String(recent.primaryDocument?.[i] || '');
+      const accessionPath = `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${accession.replace(/-/g, '')}`;
+      matching.push({
+        form,
+        filedAt: new Date(filedMs).toISOString(),
+        accession,
+        primaryDocument,
+        items: String(recent.items?.[i] || '').trim(),
+        documentUrl: primaryDocument
+          ? `${accessionPath}/${encodeURIComponent(primaryDocument)}`
+          : `${accessionPath}/${accession}-index.html`
+      });
+    }
+  }
+
+  const discoveredFilings = [];
+  for (const filing of matching) {
+    const indexUrl = `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${filing.accession.replace(/-/g, '')}/${filing.accession}-index.html`;
+    let text = '';
+    try {
+      text = await getFilingText(indexUrl);
+    } catch (err) {
+      log('WARN', `Unable to read SEC filing text for $${alert.ticker} (${filing.accession}): ${err.message}`);
+    }
+
+    const signals = text ? parseSemanticSignals(text) : {};
+    const itemCodes = text
+      ? [...new Set((text.match(/\bItem\s+\d+\.\d{2}\b/gi) || []).map(item => item.replace(/\s+/g, ' ').trim()))]
+      : [];
+    const keyItems = Object.entries(signals)
+      .slice(0, 5)
+      .map(([category, matches]) => {
+        const evidence = Array.isArray(matches) && matches.length
+          ? matches.filter(Boolean).slice(0, 2).join(', ')
+          : '';
+        return evidence ? `${category}: ${evidence}` : category;
+      });
+
+    const bullets = [];
+    if (filing.items) bullets.push(`SEC items: ${filing.items}`);
+    if (itemCodes.length) bullets.push(`Sections reported: ${itemCodes.slice(0, 5).join(', ')}`);
+    for (const item of keyItems) {
+      if (bullets.length >= 5) break;
+      bullets.push(item);
+    }
+    if (bullets.length === 0) bullets.push(`New ${filing.form} filing filed by this issuer.`);
+
+    discoveredFilings.push({ ...filing, bullets, discordNotifiedAt: null });
+  }
+
+  let latestAlert = alert;
+  if (discoveredFilings.length) {
+    const latestStocks = readFilingTrackedStocks();
+    latestAlert = latestStocks.find(stock => stock.recordId === recordId);
+    if (!latestAlert) throw new Error('Alert record disappeared while filing updates were being retrieved');
+
+    const latestFilings = Array.isArray(latestAlert.newFilings) ? latestAlert.newFilings : [];
+    const latestAccessions = new Set(latestFilings.map(filing => filing.accession).filter(Boolean));
+    const untrackedFilings = discoveredFilings.filter(filing => !latestAccessions.has(filing.accession));
+    if (untrackedFilings.length) {
+      latestAlert.newFilingDuringLife = true;
+      latestAlert.newFilings = [...latestFilings, ...untrackedFilings];
+      latestAlert.lastNewFilingAt = untrackedFilings[untrackedFilings.length - 1].filedAt;
+      persistFilingTrackedStocks(latestStocks);
+      log('INFO', `Recorded ${untrackedFilings.length} new SEC filing(s) during $${latestAlert.ticker}'s alert lifetime`);
+    }
+  }
+
+  const payload = { filings: Array.isArray(latestAlert.newFilings) ? latestAlert.newFilings : [] };
+  filingMonitorCache.set(cacheKey, { expiresAt: Date.now() + 60000, payload });
+  while (filingMonitorCache.size > 500) {
+    const oldestKey = filingMonitorCache.keys().next().value;
+    filingMonitorCache.delete(oldestKey);
+  }
+  queueFilingDiscordNotifications(recordId);
+  return payload;
+}
+
+let activeFilingMonitorRunning = false;
+async function monitorActiveAlertFilings() {
+  if (activeFilingMonitorRunning) return;
+  activeFilingMonitorRunning = true;
+  try {
+    const stocks = readFilingTrackedStocks();
+    const now = Date.now();
+    for (const alert of stocks) {
+      if (!alert.recordId || !alert.cik) continue;
+      const start = Date.parse(alert.recordedAt);
+      const end = Date.parse(alert.expiresAt);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > now || end <= now) continue;
+      try {
+        await monitorFilingRecord(alert.recordId);
+      } catch (err) {
+        log('WARN', `Active SEC filing monitor failed for $${alert.ticker || 'unknown'}: ${err.message}`);
+      }
+    }
+  } catch (err) {
+    log('ERROR', `Unable to run active SEC filing monitor: ${err.message}`);
+  } finally {
+    activeFilingMonitorRunning = false;
+  }
+}
+
+// Monitor active alerts independently of dashboard visits.
+setImmediate(monitorActiveAlertFilings);
+setInterval(monitorActiveAlertFilings, 60000);
+
+// Public filing lookup is limited to a saved alert record and its stored lifetime.
+app.get('/api/filings/:cik', async (req, res) => {
+  const cik = String(req.params.cik || '').replace(/\D/g, '');
+  const recordId = String(req.query.recordId || '').trim();
+  if (!cik) return res.status(400).json({ error: 'Valid CIK required' });
+  if (!recordId) return res.status(400).json({ error: 'Alert recordId required' });
+
+  try {
+    const stocks = readFilingTrackedStocks();
+    const alert = stocks.find(stock => stock.recordId === recordId);
+    if (!alert || String(alert.cik || '').replace(/\D/g, '') !== cik) {
+      return res.status(404).json({ error: 'Matching alert record not found' });
+    }
+
+    const payload = await monitorFilingRecord(recordId);
+    res.setHeader('Cache-Control', 'private, max-age=30');
+    return res.json(payload);
+  } catch (err) {
+    log('WARN', `SEC filing lookup failed for CIK ${cik}: ${err.message}`);
+    return res.status(502).json({ error: 'Unable to retrieve SEC filing updates', filings: [] });
+  }
+});
+
 // PUBLIC Quote endpoint - NO AUTH REQUIRED
 app.get('/api/quote/:ticker', async (req, res) => {
   const ticker = req.params.ticker.toUpperCase();

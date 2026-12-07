@@ -1628,6 +1628,48 @@ document.addEventListener('DOMContentLoaded', function() {
             touch-action: manipulation;
         }
 
+        .filing-update-badge {
+            position: relative;
+            color: #000 !important;
+        }
+
+        body.dark-mode .filing-update-badge {
+            color: #fff !important;
+        }
+
+        .filing-update-badge:hover::after,
+        .filing-update-badge:focus-visible::after {
+            content: attr(aria-label);
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 10px);
+            transform: translateX(-50%) scale(1.1);
+            transform-origin: center bottom;
+            padding: 6px 9px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            background: #292929;
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+            font: 500 11px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 10000;
+        }
+
+        .filing-update-badge:hover::before,
+        .filing-update-badge:focus-visible::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 5px);
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: #292929;
+            pointer-events: none;
+            z-index: 10000;
+        }
+
         body.dark-mode .score-details-toggle {
             border: none !important;
             background: transparent !important;
@@ -2640,6 +2682,74 @@ document.addEventListener('DOMContentLoaded', function() {
 
         body.dark-mode .popup-section {
             background: #333;
+        }
+
+        .filing-update-entry {
+            margin: 0 0 8px;
+            padding: 9px 11px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.025);
+        }
+
+        body.dark-mode .filing-update-entry {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        .filing-update-entry-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .filing-update-form {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .filing-update-date {
+            font-size: 10px;
+            opacity: 0.65;
+        }
+
+        .filing-update-items {
+            margin-bottom: 5px;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .filing-update-items-label {
+            margin-right: 4px;
+            font-weight: 600;
+            opacity: 0.7;
+        }
+
+        .filing-update-summary {
+            margin: 0;
+            padding-left: 16px;
+            font-size: 11px;
+            line-height: 1.45;
+        }
+
+        .filing-update-summary li {
+            margin: 3px 0;
+        }
+
+        .filing-update-link-row {
+            margin: 7px 0 0;
+            line-height: 1.2;
+        }
+
+        .filing-update-link {
+            font-size: 10px;
+            text-decoration: none;
+            opacity: 0.8;
+        }
+
+        .filing-update-link:hover {
+            opacity: 1;
+            text-decoration: underline;
         }
 
         .popup-section h4 {
@@ -4831,6 +4941,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 this.notifiedAlerts = new Map(); // Track notified alerts to prevent duplicates
                 this.recentThreshold = 120000; // 2 minutes in milliseconds
                 this.knownAlerts = new Set(); // Track known alerts by unique key (ticker-time)
+                this.filingUpdates = new Map();
+                this.filingCheckInFlight = new Set();
+                this.filingCheckInterval = 60000;
                 this.dataLoadStartTime = Date.now(); // Track when we started loading
                 this.loadingTimeoutMs = 5000; // 5 seconds before showing 0.00% instead of Loading...
 
@@ -5027,6 +5140,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 formType: alert.formType || null,
                                 weightedAverage: alert.wa || null,
                                 fav: alert.fav || null,
+                                recordedAt: alert.recordedAt || null,
+                                expiresAt: alert.expiresAt || null,
+                                recordId: alert.recordId || null,
                             });
 
                             // Mark as known
@@ -5305,9 +5421,14 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     this.checkAllPrices();
                 }, 5000); // Combined check every 5 seconds reduces CPU load
 
+                setInterval(() => {
+                    this.checkForFilingUpdates();
+                }, this.filingCheckInterval);
+
                 // Initial checks
                 this.checkForNewAlerts();
                 this.checkAllPrices();
+                this.checkForFilingUpdates();
             }
             
             updatePriceDisplay(alert, card) {
@@ -5471,6 +5592,9 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                             existingAlert.price = alert.price;
                             existingAlert.title = alert.title;
                             existingAlert.signals = alert.signals;
+                            existingAlert.recordedAt = alert.recordedAt;
+                            existingAlert.recordId = alert.recordId;
+                            existingAlert.cik = alert.cik;
                             // DON'T touch: currentPrice, priceChange, peakPrice, lowPrice, performance
                         } else {
                             // NEW alert we haven't seen before
@@ -6152,6 +6276,16 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                         btn.style.touchAction = 'manipulation';
                         btn.style.webkitTapHighlightColor = 'transparent';
                     });
+
+                    const filingBadge = card.querySelector('.filing-update-badge');
+                    if (filingBadge) {
+                        filingBadge.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            const update = this.filingUpdates.get(ticker);
+                            if (update) this.showFilingUpdatesPopup(update.alert, update.filings);
+                        }, { passive: false });
+                    }
                 };
                 
                 // Calculate display percent
@@ -6175,6 +6309,11 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     <div class="ticker" style="transition: all 0.15s ease;">
                         <span style="${alert.triggered ? `text-shadow: 0 0 5px rgba(0, 0, 0, ${this.isDarkMode() ? '0.95' : '0.7'})` : ''}; font-weight: bold;">Ψ $${alert.ticker}</span>
                         <span style="color: ${alert.isShort ? '#cc0000' : '#00cc00'}; transition: color 0.15s ease; display: inline-block; min-width: 50px; text-align: center; font-weight: bold; font-style: italic; ${alert.triggered && !this.isDarkMode() ? `text-shadow: 0 0px 2px rgba(120, 120, 120, 0.9)` : ''};">[${alert.isShort ? 'SHORT' : 'LONG'}]</span>
+                        <button type="button" class="filing-update-badge" aria-label="New Filing Disclosed"
+                            style="display:none; border:0; background:none; font-size:13px;
+                            line-height:1; width:auto; height:auto; min-width:0; min-height:0;
+                            padding:0 0 0 3px; margin:0; vertical-align:middle;
+                            transform:translateY(1px); cursor:pointer;">⚠</button>
                     </div>
                     </div>
                     <div>Alert: $${alert.alertPrice.toFixed(4)}</div>
@@ -6223,9 +6362,164 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     button.style.cursor = 'pointer';
                 });
 
+                const filingUpdate = this.filingUpdates.get(alert.ticker);
+                const filingBadge = card.querySelector('.filing-update-badge');
+                if (filingBadge) filingBadge.style.display = filingUpdate ? 'inline-flex' : 'none';
+
                 return card;
             }
             
+            async checkForFilingUpdates() {
+                const now = Date.now();
+                for (const [ticker, alerts] of this.alerts.entries()) {
+                    const alert = alerts[0];
+                    if (!alert || !alert.cik || !alert.recordId) continue;
+
+                    const expiresAt = alert.expiresAt
+                        ? new Date(alert.expiresAt).getTime()
+                        : now + (48 * 60 * 60 * 1000);
+                    if (expiresAt <= now) continue;
+
+                    const key = `${ticker}-${alert.recordId || alert.alertTime?.getTime() || ''}`;
+                    if (this.filingCheckInFlight.has(key)) continue;
+                    this.filingCheckInFlight.add(key);
+
+                    try {
+                        const params = new URLSearchParams({
+                            recordId: alert.recordId
+                        });
+                        const response = await fetch(`/api/filings/${encodeURIComponent(alert.cik)}?${params}`, { cache: 'no-store' });
+                        if (!response.ok) continue;
+                        const payload = await response.json();
+                        const filings = Array.isArray(payload.filings) ? payload.filings : [];
+                        if (filings.length) {
+                            this.filingUpdates.set(ticker, { alert, filings });
+                        } else {
+                            this.filingUpdates.delete(ticker);
+                        }
+                        this.updateFilingBadges();
+                    } catch (err) {
+                        // Filing updates are supplementary and do not affect alert direction.
+                    } finally {
+                        this.filingCheckInFlight.delete(key);
+                    }
+                }
+            }
+
+            updateFilingBadges() {
+                document.querySelectorAll('.alert-card[data-ticker]').forEach(card => {
+                    const ticker = card.getAttribute('data-ticker');
+                    const update = this.filingUpdates.get(ticker);
+                    const badge = card.querySelector('.filing-update-badge');
+                    if (badge) badge.style.display = update ? 'inline-flex' : 'none';
+                });
+            }
+
+            showFilingUpdatesPopup(alert, filings) {
+                const existingPopup = document.querySelector('.filing-update-popup');
+                if (existingPopup) existingPopup.remove();
+
+                const isDarkMode = document.body.classList.contains('dark-mode');
+                const isMobile = window.innerWidth <= 768;
+                const popup = document.createElement('div');
+                popup.className = 'filing-update-popup';
+                popup.style.cssText = `
+                    position: fixed; inset: 0; z-index: 999999; display: flex;
+                    align-items: flex-start; justify-content: center;
+                    background: ${isDarkMode ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.5)'};
+                    padding: ${isMobile ? '10px' : '20px'};
+                    padding-top: ${isMobile ? '25vh' : '120px'};
+                    box-sizing: border-box; overflow-y: auto;
+                    -webkit-overflow-scrolling: touch;
+                `;
+
+                const container = document.createElement('div');
+                container.style.cssText = `
+                    width: 100%; max-width: 620px; max-height: 70vh;
+                    display: flex; flex-direction: column; flex-shrink: 0;
+                    overflow: hidden; border-radius: 8px;
+                    background: ${isDarkMode ? '#1a1a1a' : '#fff'};
+                    box-shadow: ${isDarkMode ? '0 10px 40px rgba(0,0,0,0.9)' : '0 10px 40px rgba(0,0,0,0.21)'};
+                `;
+                const direction = alert.isShort === true || alert.position === 'short' || alert.side === 'SHORT' ? 'SHORT' : 'LONG';
+                const directionColor = direction === 'SHORT' ? '#ff5656' : '#2ea84f';
+                const price = parseFloat(alert.alertPrice ?? alert.price);
+                const alertPrice = Number.isFinite(price) ? `$${price.toFixed(2)}` : 'N/A';
+
+                const header = document.createElement('div');
+                header.style.cssText = `
+                    display: flex; justify-content: center; align-items: center; gap: 8px;
+                    padding: 12px 16px;
+                    border-bottom: 1px solid ${isDarkMode ? 'rgba(51,51,51,0.5)' : 'rgba(100,100,100,0.28)'};
+                    background: ${isDarkMode ? 'rgba(26,26,26,0.9)' : 'rgba(240,240,240,0.94)'};
+                    color: ${isDarkMode ? '#fff' : '#4a4a4a'};
+                    position: relative;
+                `;
+                header.innerHTML = `
+                    <div style="position:absolute; left:23px; font-size:16px; opacity:0.5;">Ψ</div>
+                    <div style="font-weight:600; font-size:14px; display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center;">
+                        <span>$${alert.ticker}</span>
+                        <span style="opacity:0.6; font-size:12px;">(${alert.companyName || 'N/A'})</span>
+                        <span style="font-size:12px; font-style:italic; opacity:0.8;">@ ${alertPrice}</span>
+                        <span style="font-weight:700; font-size:12px; font-style:italic; color:${directionColor};">${direction}</span>
+                    </div>
+                    <button type="button" class="filing-update-close" aria-label="Close"
+                        style="position:absolute; right:16px; background:none; border:0; color:${isDarkMode ? '#999' : '#555'}; cursor:pointer; font-size:20px; padding:0;">×</button>
+                `;
+
+                const filingSections = filings.map(filing => {
+                    const polarity = this.getFilingPolarity(filing.bullets || []);
+                    const polarityColor = polarity === 'negative' ? '#ff5656'
+                        : polarity === 'positive' ? '#2ea84f' : '#888';
+                    const bullets = (filing.bullets || []).slice(0, 5).map(item =>
+                        `<li style="margin: 4px 0;">${String(item).replace(/[<>&]/g, char => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[char]))}</li>`
+                    ).join('');
+                    const filedAtDate = new Date(filing.filedAt || '');
+                    const filedAt = Number.isFinite(filedAtDate.getTime())
+                        ? filedAtDate.toLocaleString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit'
+                        })
+                        : 'Date unavailable';
+                    return `
+                        <section class="filing-update-entry" style="border-left:3px solid ${polarityColor};">
+                            <div class="filing-update-entry-header">
+                                <span class="filing-update-form">${filing.form}</span>
+                                <time class="filing-update-date">${filedAt}</time>
+                            </div>
+                            ${filing.items ? `<div class="filing-update-items"><span class="filing-update-items-label">Items:</span>${filing.items}</div>` : ''}
+                            <ul class="filing-update-summary">${bullets}</ul>
+                            <p class="filing-update-link-row"><a class="filing-update-link" href="${filing.documentUrl}" target="_blank" rel="noopener noreferrer"
+                                style="color:${isDarkMode ? '#ccc' : '#444'};">Open SEC Filing</a></p>
+                        </section>
+                    `;
+                }).join('');
+
+                const content = document.createElement('div');
+                content.className = 'popup-details';
+                content.style.cssText = `display:block; overflow-y:auto; padding:12px; background:${isDarkMode ? '#1a1a1a' : '#fff'};`;
+                content.innerHTML = filingSections;
+                container.append(header, content);
+                popup.appendChild(container);
+                document.body.appendChild(popup);
+                popup.querySelector('.filing-update-close').addEventListener('click', () => popup.remove());
+                popup.addEventListener('click', event => {
+                    if (event.target === popup) popup.remove();
+                });
+            }
+
+            getFilingPolarity(bullets) {
+                const text = bullets.join(' ').toLowerCase();
+                const negativeTerms = ['dilution', 'offering', 'bankruptcy', 'deregister', 'going dark', 'default', 'delisting', 'failed trial'];
+                const positiveTerms = ['clinical success', 'approval', 'acquisition', 'merger', 'buyback', 'contract', 'partnership'];
+                if (negativeTerms.some(term => text.includes(term))) return 'negative';
+                if (positiveTerms.some(term => text.includes(term))) return 'positive';
+                return 'neutral';
+            }
+
             updateLastUpdate() {
                 const lastUpdate = document.getElementById('last-update');
                 lastUpdate.textContent = getMarketStatusString();
