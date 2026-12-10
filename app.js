@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import fetch from 'node-fetch';
+import { load as loadHtml } from 'cheerio';
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
 import crypto from 'crypto';
@@ -3240,7 +3241,7 @@ async function fetch8Ks() {
   return filings8K;
 }
 
-async function getFilingText(indexUrl) {
+async function getFilingText(indexUrl, preserveVisibleText = false) {
   for (let attempt = 1; attempt <= CONFIG.MAX_RETRY_ATTEMPTS; attempt++) {
     try {
       await wait(100); // Minimal delay, rate limiter handles the rest
@@ -3337,25 +3338,37 @@ async function getFilingText(indexUrl) {
             docText = docText.slice(0, 500000);
           }
           
-          let cleanText = docText
-            .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-            .replace(/<!--[\s\S]*?-->/g, '')
-            .replace(/&nbsp;/g, ' ')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&quot;/g, '"')
-            .replace(/&#(\d+);/g, (match, code) => String.fromCharCode(parseInt(code)))
-            .replace(/<[^>]+>/g, ' ')
-            .replace(/\d{10}-\d{2}-\d{6}\.\w+\s*:\s*\d+\s*\d{10}-\d{2}-\d{6}\.\w+/g, '')
-            .replace(/^\s*(?:exhibit|annex|appendix|schedule|form|section)\s+[a-z0-9]+\s*\n/gim, '')
-            .replace(/(?:table of contents|index to exhibits|signatures|certification|forward-looking statements|risk factors)/gi, '')
-            .replace(/(?:page \d+|continued|see page|see exhibit|see schedule)/gi, '')
-            .replace(/filed\s+(?:on\s+)?[\d\-\/]*/gi, '')
-            .replace(/(?:sec\.?gov|edgar|securities and exchange|s\.e\.c\.|rule \d+-\d+)/gi, '')
-            .replace(/\s+/g, ' ')
-            .trim();
+          let cleanText;
+          if (preserveVisibleText) {
+            const document = loadHtml(docText);
+            document('script, style, noscript').remove();
+            document('br, p, div, tr, td, th, li').each((_, element) => {
+              document(element).prepend(' ').append(' ');
+            });
+            cleanText = (document('body').text() || document.root().text())
+              .replace(/\s+/g, ' ')
+              .trim();
+          } else {
+            cleanText = docText
+              .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+              .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+              .replace(/<!--[\s\S]*?-->/g, '')
+              .replace(/&nbsp;/g, ' ')
+              .replace(/&amp;/g, '&')
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>')
+              .replace(/&quot;/g, '"')
+              .replace(/&#(\d+);/g, (match, code) => String.fromCharCode(parseInt(code)))
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/\d{10}-\d{2}-\d{6}\.\w+\s*:\s*\d+\s*\d{10}-\d{2}-\d{6}\.\w+/g, '')
+              .replace(/^\s*(?:exhibit|annex|appendix|schedule|form|section)\s+[a-z0-9]+\s*\n/gim, '')
+              .replace(/(?:table of contents|index to exhibits|signatures|certification|forward-looking statements|risk factors)/gi, '')
+              .replace(/(?:page \d+|continued|see page|see exhibit|see schedule)/gi, '')
+              .replace(/filed\s+(?:on\s+)?[\d\-\/]*/gi, '')
+              .replace(/(?:sec\.?gov|edgar|securities and exchange|s\.e\.c\.|rule\s+\d+-\d+)/gi, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
           
           combinedText += cleanText + ' ';
           
@@ -7789,6 +7802,148 @@ const filingMonitorCache = new Map();
 const filingSubmissionsCache = new Map();
 const filingMonitorInFlight = new Map();
 const filingDiscordNotificationsInFlight = new Set();
+const filingDetailsCache = new Map();
+
+const SEC_8K_ITEM_SUMMARIES = {
+  '1.01': 'Entered into a material agreement.',
+  '1.02': 'Terminated a material agreement.',
+  '1.03': 'Reported a bankruptcy or receivership event.',
+  '2.01': 'Completed a significant acquisition or asset sale.',
+  '2.02': 'Reported financial results or an update on operating performance.',
+  '2.03': 'Incurred a significant borrowing or other direct financial obligation.',
+  '2.04': 'Reported an event that could accelerate or increase a financial obligation.',
+  '2.05': 'Announced costs related to an exit or restructuring plan.',
+  '2.06': 'Reported a material impairment or write-down.',
+  '3.01': 'Reported a change in exchange-listing compliance or status.',
+  '3.02': 'Issued securities that were not registered with the SEC.',
+  '3.03': 'Reported a change in the rights of security holders.',
+  '4.01': 'Reported a change or disagreement involving the independent auditor.',
+  '4.02': 'Advised that prior financial statements should no longer be relied upon.',
+  '5.01': 'Reported a change in control of the company.',
+  '5.02': 'Reported a change in directors, executives, or their compensation.',
+  '5.03': 'Changed the company charter, bylaws, or fiscal year.',
+  '5.07': 'Reported shareholder meeting voting results, including the proposals and vote totals.',
+  '5.08': 'Reported a shareholder nomination notice or related director-election process.',
+  '7.01': 'Made a public disclosure under Regulation FD.',
+  '8.01': 'Disclosed another material company event.',
+  '9.01': 'Included exhibits or financial statements related to the report.'
+};
+
+function extractFilingExcerpt(text, filing) {
+  const filingText = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!filingText) return '';
+
+  const form = String(filing.form || '').toUpperCase();
+  const itemCodes = String(filing.items || '');
+  const isShareholderVote = /^8-K(?:\/A)?$/.test(form) &&
+    (/\b5\.07\b/.test(itemCodes) || /\bItem\s+5\.07\b/i.test(filingText));
+
+  let sourceTexts = [filingText];
+  if (isShareholderVote) {
+    const itemStarts = [...filingText.matchAll(/\bItem\s+5\.07\b/gi)].map(match => match.index);
+    if (itemStarts.length) {
+      sourceTexts = itemStarts.map(itemStart => {
+        const afterItemStart = filingText.slice(itemStart);
+        const nextItemOffset = afterItemStart.slice(1).search(/\bItem\s+[1-9]\.\d{2}\b/i);
+        return nextItemOffset >= 0
+          ? afterItemStart.slice(0, nextItemOffset + 1)
+          : afterItemStart.slice(0, 8000);
+      });
+    }
+  }
+
+  const sentences = sourceTexts.flatMap(sourceText => sourceText.match(/[^.!?]{30,360}[.!?]/g) || []);
+  const relevantSentences = sentences.filter(sentence =>
+    !/\b(?:table of contents|forward-looking statements|risk factors|website address|contact information)\b/i.test(sentence)
+  );
+  const voteOutcome = /\b(?:approved|elected|ratified|rejected|received)\b/i;
+  const voteContext = /\b(?:shareholders?|stockholders?|proposal|director|auditor|compensation|votes?)\b/i;
+
+  if (isShareholderVote) {
+    const exactOutcome = relevantSentences.find(sentence =>
+      voteContext.test(sentence) && voteOutcome.test(sentence)
+    );
+    if (exactOutcome) return exactOutcome.trim();
+
+    const voteStatement = relevantSentences.find(sentence =>
+      !/\bItem\s+5\.07\b/i.test(sentence) &&
+      voteContext.test(sentence) &&
+      /\b(?:vote|voted|voting|results?)\b/i.test(sentence)
+    );
+    if (voteStatement) return voteStatement.trim();
+  }
+
+  const eventTerms = /\b(?:agreement|acquisition|merger|offering|shares?|loan|debt|revenue|results?|shareholders?|stockholders?|directors?|executives?|restructuring|impairment|bankruptcy|lawsuit|delisting)\b/i;
+  const actionTerms = /\b(?:entered into|completed|terminated|issued|sold|acquired|appointed|resigned|announced|reported|received|approved|elected|ratified|rejected|filed|amended|expects?|plans? to|agreed|executed)\b/i;
+  return relevantSentences.find(sentence => eventTerms.test(sentence) && actionTerms.test(sentence))?.trim() || '';
+}
+
+function buildFilingSummary(filing, text = '') {
+  const form = String(filing.form || '').toUpperCase();
+  const itemCodes = [...new Set(
+    [
+      ...(String(filing.items || '').match(/\b[1-9]\.\d{2}\b/g) || []),
+      ...[...String(text).matchAll(/\bItem\s+([1-9]\.\d{2})\b/gi)].map(match => match[1])
+    ]
+  )];
+  const summaries = [];
+
+  const substantiveItemCodes = itemCodes.filter(code => code !== '9.01');
+  for (const code of (substantiveItemCodes.length ? substantiveItemCodes : itemCodes)) {
+    if (/^8-K(?:\/A)?$/.test(form) && SEC_8K_ITEM_SUMMARIES[code]) {
+      summaries.push(SEC_8K_ITEM_SUMMARIES[code]);
+    }
+  }
+
+  if (summaries.length === 0 && text) {
+    const signals = parseSemanticSignals(text);
+    for (const [category, matches] of Object.entries(signals).slice(0, 3)) {
+      const evidence = Array.isArray(matches) ? matches.filter(Boolean).slice(0, 2).join(', ') : '';
+      summaries.push(evidence ? `${category}: ${evidence}.` : `${category}.`);
+    }
+  }
+
+  if (summaries.length === 0) {
+    summaries.push(`New ${filing.form || 'SEC'} filing; see the filing for details.`);
+  }
+  return [...new Set(summaries)].slice(0, 5).join(' ');
+}
+
+async function getFilingDetails(cik, filing) {
+  if (filing.summary && filing.excerpt) {
+    return { summary: filing.summary, excerpt: filing.excerpt };
+  }
+
+  const cacheKey = filing.accession;
+  const cached = cacheKey ? filingDetailsCache.get(cacheKey) : null;
+  if (cached && cached.expiresAt > Date.now()) return cached.details;
+
+  const normalizedCik = String(cik || '').replace(/\D/g, '');
+  let text = '';
+  if (normalizedCik && filing.accession) {
+    const indexUrl = `https://www.sec.gov/Archives/edgar/data/${parseInt(normalizedCik, 10)}/${filing.accession.replace(/-/g, '')}/${filing.accession}-index.html`;
+    try {
+      text = await getFilingText(indexUrl, true);
+    } catch (err) {
+      log('WARN', `Unable to extract details from SEC filing ${filing.accession}: ${err.message}`);
+    }
+  }
+
+  const details = {
+    summary: filing.summary || buildFilingSummary(filing, text),
+    excerpt: filing.excerpt || extractFilingExcerpt(text, filing)
+  };
+  if (cacheKey) {
+    filingDetailsCache.set(cacheKey, {
+      details,
+      expiresAt: Date.now() + (text ? 6 * 60 * 60 * 1000 : 5 * 60 * 1000)
+    });
+    while (filingDetailsCache.size > 500) {
+      filingDetailsCache.delete(filingDetailsCache.keys().next().value);
+    }
+  }
+  return details;
+}
 
 function readFilingTrackedStocks() {
   if (!fs.existsSync(CONFIG.STOCKS_FILE)) return [];
@@ -7817,15 +7972,18 @@ async function sendPersonalFilingUpdate(alert, filing) {
   const sideLabel = alert.direction === 'SHORT' || alert.isShort === true ? ' (*SHORT*)'
     : alert.direction === 'LONG' || alert.isShort === false ? ' (*LONG*)'
     : '';
-  const status = `↳ **$${alert.ticker}**${sideLabel} has a new SEC filing`;
-  const summary = (Array.isArray(filing.bullets) ? filing.bullets : [])
-    .slice(0, 5)
-    .map(item => `• ${String(item)}`)
-    .join('\n');
+  const status = `↳ **$${alert.ticker}**${sideLabel} New SEC Filing Disclosed`;
+  const { summary, excerpt } = await getFilingDetails(alert.cik, filing);
   const filingDetails = `**${filing.form}** · ${filedAt}`;
   const link = filing.documentUrl || 'https://www.sec.gov/edgar/search/';
-  const summaryLimit = Math.max(0, 1900 - status.length - filingDetails.length - link.length - 3);
-  const content = [status, filingDetails, summary.slice(0, summaryLimit), link].filter(Boolean).join('\n');
+  const content = [
+    status,
+    filingDetails,
+    filing.items ? `Forms: ${filing.items}` : '',
+    `**Summary:** ${summary}`,
+    excerpt ? `**Details:** “${excerpt}”` : '',
+    link
+  ].filter(Boolean).join('\n');
 
   try {
     const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
@@ -7988,37 +8146,8 @@ async function monitorFilingRecordInternal(recordId) {
 
   const discoveredFilings = [];
   for (const filing of matching) {
-    const indexUrl = `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${filing.accession.replace(/-/g, '')}/${filing.accession}-index.html`;
-    let text = '';
-    try {
-      text = await getFilingText(indexUrl);
-    } catch (err) {
-      log('WARN', `Unable to read SEC filing text for $${alert.ticker} (${filing.accession}): ${err.message}`);
-    }
-
-    const signals = text ? parseSemanticSignals(text) : {};
-    const itemCodes = text
-      ? [...new Set((text.match(/\bItem\s+\d+\.\d{2}\b/gi) || []).map(item => item.replace(/\s+/g, ' ').trim()))]
-      : [];
-    const keyItems = Object.entries(signals)
-      .slice(0, 5)
-      .map(([category, matches]) => {
-        const evidence = Array.isArray(matches) && matches.length
-          ? matches.filter(Boolean).slice(0, 2).join(', ')
-          : '';
-        return evidence ? `${category}: ${evidence}` : category;
-      });
-
-    const bullets = [];
-    if (filing.items) bullets.push(`Forms: ${filing.items}`);
-    if (itemCodes.length) bullets.push(`Sections reported: ${itemCodes.slice(0, 5).join(', ')}`);
-    for (const item of keyItems) {
-      if (bullets.length >= 5) break;
-      bullets.push(item);
-    }
-    if (bullets.length === 0) bullets.push(`New ${filing.form} filing filed by this issuer.`);
-
-    discoveredFilings.push({ ...filing, bullets, discordNotifiedAt: null });
+    const details = await getFilingDetails(cik, filing);
+    discoveredFilings.push({ ...filing, ...details, bullets: [details.summary], discordNotifiedAt: null });
   }
 
   let latestAlert = alert;
@@ -8039,7 +8168,10 @@ async function monitorFilingRecordInternal(recordId) {
     }
   }
 
-  const payload = { filings: Array.isArray(latestAlert.newFilings) ? latestAlert.newFilings : [] };
+  const payload = {
+    filings: (Array.isArray(latestAlert.newFilings) ? latestAlert.newFilings : [])
+      .map(filing => ({ ...filing, summary: filing.summary || buildFilingSummary(filing) }))
+  };
   filingMonitorCache.set(cacheKey, { expiresAt: Date.now() + 60000, payload });
   while (filingMonitorCache.size > 500) {
     const oldestKey = filingMonitorCache.keys().next().value;
@@ -8093,8 +8225,15 @@ app.get('/api/filings/:cik', async (req, res) => {
     }
 
     const payload = await monitorFilingRecord(recordId);
+    const filings = [];
+    for (const filing of payload.filings) {
+      filings.push({
+        ...filing,
+        ...await getFilingDetails(cik, filing)
+      });
+    }
     res.setHeader('Cache-Control', 'private, max-age=30');
-    return res.json(payload);
+    return res.json({ ...payload, filings });
   } catch (err) {
     log('WARN', `SEC filing lookup failed for CIK ${cik}: ${err.message}`);
     return res.status(502).json({ error: 'Unable to retrieve SEC filing updates', filings: [] });

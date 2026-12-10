@@ -2703,19 +2703,27 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         .filing-update-form {
-            font-size: 11px;
+            font-size: 11.25px;
             font-weight: 600;
             letter-spacing: 0.2px;
         }
 
         .filing-update-date {
-            font-size: 10px;
+            font-size: 10.25px;
             opacity: 0.65;
+            font-style: italic;
+        }
+
+        .filing-update-timezone {
+            margin-left: 3px;
+            font-size: inherit;
+            font-style: italic;
+            opacity: 0.75;
         }
 
         .filing-update-items {
             margin-bottom: 5px;
-            font-size: 11px;
+            font-size: 11.25px;
             line-height: 1.4;
         }
 
@@ -2728,7 +2736,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .filing-update-summary {
             margin: 0;
             padding-left: 16px;
-            font-size: 11px;
+            font-size: 11.25px;
             line-height: 1.45;
         }
 
@@ -2737,12 +2745,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         .filing-update-link-row {
-            margin: 7px 0 0;
+            margin: 9px 0 0;
             line-height: 1.2;
         }
 
         .filing-update-link {
-            font-size: 10px;
+            font-size: 10.25px;
+            font-style: italic;
             text-decoration: none;
             opacity: 0.8;
         }
@@ -3147,6 +3156,15 @@ document.addEventListener('DOMContentLoaded', function() {
             #loading-screen {
                 transform: translateY(-3%) !important;
             }
+        }
+
+        #loading-bar {
+            animation: loading-bar-sweep 1.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes loading-bar-sweep {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(2500%); }
         }
 
         @media (max-width: 768px) {
@@ -3795,7 +3813,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div id="loading-symbol" style="font-size: 20px; color: #000000; letter-spacing: 0px; margin-bottom: 5px; margin-right: -7px; transition: opacity 0.4s ease; opacity: 1;">Ψ</div>
             <div id="loading-text" style="font-size: 15px; color: #000000; letter-spacing: 1px; margin-bottom: 15px; transition: opacity 0.4s ease; opacity: 1;">Pleromic Capital</div>
             <div id="loading-bar-container" style="width: 200px; height: 2px; background: rgba(0, 0, 0, 0.1); border-radius: 1px; overflow: hidden; transition: opacity 0.4s ease; opacity: 1;">
-                <div id="loading-bar" style="width: 0%; height: 100%; background: #000000; border-radius: 1px; transition: width 0.3s ease;"></div>
+                <div id="loading-bar" style="width: 4%; height: 100%; background: #000000; border-radius: 1px; transition: width 0.3s ease;"></div>
             </div>
         </div>
         <script>
@@ -3848,26 +3866,18 @@ document.addEventListener('DOMContentLoaded', function() {
             
             applyLoadingTheme();
             
-            // Animate progress bar
-            let progress = 0;
-            const progressInterval = setInterval(() => {
-                if (progress < 90) {
-                    progress += Math.random() * 30;
-                    if (progress > 90) progress = 90;
-                    document.getElementById('loading-bar').style.width = progress + '%';
-                }
-            }, 300);
-            
             // Hide loading screen when dashboard is ready (800ms min)
             let loadingStarted = Date.now();
             function hideLoading() {
-                clearInterval(progressInterval);
                 const elapsed = Date.now() - loadingStarted;
                 const delay = Math.max(300 - elapsed, 0);
                 setTimeout(() => {
                     const screen = document.getElementById('loading-screen');
                     if (screen) {
-                        document.getElementById('loading-bar').style.width = '100%';
+                        const bar = document.getElementById('loading-bar');
+                        bar.style.animation = 'none';
+                        bar.style.transform = 'none';
+                        bar.style.width = '100%';
                         setTimeout(() => {
                             // Fade out elements with stagger
                             const symbol = document.getElementById('loading-symbol');
@@ -6313,7 +6323,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                             style="display:none; border:0; background:none; font-size:13px;
                             line-height:1; width:auto; height:auto; min-width:0; min-height:0;
                             padding:0 0 0 3px; margin:0; vertical-align:middle;
-                            transform:translateY(1px); cursor:pointer;">⚠</button>
+                            transform:translateY(0px); cursor:pointer;">⚠</button>
                     </div>
                     </div>
                     <div>Alert: $${alert.alertPrice.toFixed(4)}</div>
@@ -6428,7 +6438,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     align-items: flex-start; justify-content: center;
                     background: ${isDarkMode ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.5)'};
                     padding: ${isMobile ? '10px' : '20px'};
-                    padding-top: ${isMobile ? '25vh' : '120px'};
+                    padding-top: ${isMobile ? 'calc(25vh + 85px)' : '205px'};
                     box-sizing: border-box; overflow-y: auto;
                     -webkit-overflow-scrolling: touch;
                 `;
@@ -6468,12 +6478,16 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                 `;
 
                 const filingSections = filings.map(filing => {
-                    const polarity = this.getFilingPolarity(filing.bullets || []);
+                    const summary = filing.summary || (filing.bullets || []).join(' ');
+                    const polarity = this.getFilingPolarity([summary]);
                     const polarityColor = polarity === 'negative' ? '#ff5656'
                         : polarity === 'positive' ? '#2ea84f' : '#888';
-                    const bullets = (filing.bullets || []).slice(0, 5).map(item =>
-                        `<li style="margin: 4px 0;">${String(item).replace(/[<>&]/g, char => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[char]))}</li>`
-                    ).join('');
+                    const escapedSummary = String(summary).replace(/[<>&]/g, char => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[char]));
+                    const escapedExcerpt = String(filing.excerpt || '').replace(/[<>&]/g, char => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[char]));
+                    const escapedItems = String(filing.items || '').replace(/[<>&]/g, char => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[char]));
+                    const excerptMarkup = escapedExcerpt
+                        ? `<blockquote style="margin:8px 0; padding-left:10px; border-left:2px solid ${isDarkMode ? '#555' : '#ccc'}; font-size:11.25px; line-height:1.45;"><strong>Details:</strong><br>“${escapedExcerpt}”</blockquote>`
+                        : '';
                     const filedAtDate = new Date(filing.filedAt || '');
                     const filedAt = Number.isFinite(filedAtDate.getTime())
                         ? filedAtDate.toLocaleString(undefined, {
@@ -6481,17 +6495,19 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                             day: 'numeric',
                             year: 'numeric',
                             hour: 'numeric',
-                            minute: '2-digit'
+                            minute: '2-digit',
+                            timeZone: 'UTC'
                         })
                         : 'Date unavailable';
                     return `
                         <section class="filing-update-entry" style="border-left:3px solid ${polarityColor};">
                             <div class="filing-update-entry-header">
                                 <span class="filing-update-form">${filing.form}</span>
-                                <time class="filing-update-date">${filedAt}</time>
+                                <time class="filing-update-date">${filedAt}${filedAt !== 'Date unavailable' ? '<span class="filing-update-timezone">UTC</span>' : ''}</time>
                             </div>
-                            ${filing.items ? `<div class="filing-update-items"><span class="filing-update-items-label">Items:</span>${filing.items}</div>` : ''}
-                            <ul class="filing-update-summary">${bullets}</ul>
+                            ${escapedItems ? `<div class="filing-update-items"><span class="filing-update-items-label">Forms:</span> ${escapedItems}</div>` : ''}
+                            <ul class="filing-update-summary"><li style="margin: 4px 0;"><strong>Summary:</strong> ${escapedSummary}</li></ul>
+                            ${excerptMarkup}
                             <p class="filing-update-link-row"><a class="filing-update-link" href="${filing.documentUrl}" target="_blank" rel="noopener noreferrer"
                                 style="color:${isDarkMode ? '#ccc' : '#444'};">Open SEC Filing</a></p>
                         </section>
