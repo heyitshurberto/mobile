@@ -2752,7 +2752,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .filing-update-link {
             font-size: 10.25px;
             font-style: italic;
-            text-decoration: none;
+            text-decoration: underline;
             opacity: 0.8;
         }
 
@@ -6431,6 +6431,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
 
                 const isDarkMode = document.body.classList.contains('dark-mode');
                 const isMobile = window.innerWidth <= 768;
+                const isMobileLandscape = isMobile && window.matchMedia('(orientation: landscape)').matches;
                 const popup = document.createElement('div');
                 popup.className = 'filing-update-popup';
                 popup.style.cssText = `
@@ -6438,7 +6439,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     align-items: flex-start; justify-content: center;
                     background: ${isDarkMode ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.5)'};
                     padding: ${isMobile ? '10px' : '20px'};
-                    padding-top: ${isMobile ? 'calc(25vh + 85px)' : '205px'};
+                    padding-top: ${isMobileLandscape ? 'calc(5vh + 85px)' : isMobile ? 'calc(25vh + 85px)' : '205px'};
                     box-sizing: border-box; overflow-y: auto;
                     -webkit-overflow-scrolling: touch;
                 `;

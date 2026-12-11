@@ -85,6 +85,7 @@ const CONFIG = {
   // Discord settings
   PERSONAL_WEBHOOK_URL: process.env.PERSONAL_WEBHOOK_URL || '', // Personal Discord webhook URL
   PERSONAL_WEBHOOK_ENABLED: process.env.PERSONAL_WEBHOOK_ENABLED === 'true', // Enable/disable personal webhook (default: false, set to 'true' in .env to enable)
+  DISCORD_BOT_TOKEN: process.env.DISCORD_BOT_TOKEN || '', // Bot token for replying to personal price-move alerts
   PAID_WEBHOOK_URL: process.env.PAID_WEBHOOK_URL || '', // Paid Discord webhook URL
   PAID_WEBHOOK_ENABLED: process.env.PAID_WEBHOOK_ENABLED === 'true', // Enable/disable paid webhook (default: false, set to 'true' in .env to enable)
   ALERTS_DISTRIBUTION_ENABLED: process.env.ALERTS_DISTRIBUTION_ENABLED !== 'false' && process.env.ALERTS_DISTRIBUTION_ENABLED !== '0', // Master toggle for all alert distribution (webhooks + GitHub push) (default: true)
@@ -2226,7 +2227,7 @@ const saveAlert = (alertData) => {
     alertData.direction = direction;
     
     // Only send webhooks if JSON save succeeded
-    sendPersonalWebhook(alertData);
+    sendPersonalWebhook(alertData, enrichedData.recordId);
     setTimeout(() => sendPaidWebhook(alertData), 10000);
     setTimeout(() => sendTelegramAlert(alertData), 10000);
     
@@ -2607,9 +2608,9 @@ const syncAllPeakData = () => {
         const snapshot3d = maybeSnapshot(stock.priceAfter3d, stock.percentAfter3d, 3 * 24 * 60 * 60 * 1000);
         
         const priceMovePercent = percentChange(currentPrice);
-        const shouldSendPriceMoveAlert = priceMovePercent !== null && Math.abs(priceMovePercent) >= CONFIG.PERSONAL_PRICE_MOVE_ALERT_THRESHOLD && !stock.personalPriceAlertSent;
-        if (shouldSendPriceMoveAlert) {
-          sendPersonalPriceMoveAlert(stock, currentPrice, priceMovePercent);
+        const duePriceMoveMilestones = getDuePersonalPriceMoveMilestones(stock, priceMovePercent);
+        if (duePriceMoveMilestones.length > 0) {
+          queuePersonalPriceMoveAlerts(stock, currentPrice, priceMovePercent, duePriceMoveMilestones);
         }
         
         // Apply manual overrides if present for this ticker
@@ -2653,8 +2654,6 @@ const syncAllPeakData = () => {
             percentAfter1d: snapshot1d ? snapshot1d.percent : stock.percentAfter1d,
             priceAfter3d: snapshot3d ? snapshot3d.price : stock.priceAfter3d,
             percentAfter3d: snapshot3d ? snapshot3d.percent : stock.percentAfter3d,
-            personalPriceAlertSent: stock.personalPriceAlertSent || shouldSendPriceMoveAlert,
-            personalPriceAlertPercent: shouldSendPriceMoveAlert ? priceMovePercent : stock.personalPriceAlertPercent,
             isShort: true,
             ...(tickerOverride && (tickerOverride.highest5Day !== undefined || tickerOverride.lowest5Day !== undefined) && { manualOverride: true, overrideSource: 'overrides.json' })
           };
@@ -2688,8 +2687,6 @@ const syncAllPeakData = () => {
             percentAfter1d: snapshot1d ? snapshot1d.percent : stock.percentAfter1d,
             priceAfter3d: snapshot3d ? snapshot3d.price : stock.priceAfter3d,
             percentAfter3d: snapshot3d ? snapshot3d.percent : stock.percentAfter3d,
-            personalPriceAlertSent: stock.personalPriceAlertSent || shouldSendPriceMoveAlert,
-            personalPriceAlertPercent: shouldSendPriceMoveAlert ? priceMovePercent : stock.personalPriceAlertPercent,
             isShort: false,
             ...(tickerOverride && (tickerOverride.highest5Day !== undefined || tickerOverride.lowest5Day !== undefined) && { manualOverride: true, overrideSource: 'overrides.json' })
           };
@@ -3686,7 +3683,38 @@ const detectSEPAAgreement = (text, buyerDescription) => {
     return false;
   }
 
-const sendPersonalWebhook = async (alertData) => {
+const persistPersonalDiscordMessage = (recordId, message) => {
+  if (!recordId || !message?.id || !message?.channel_id) {
+    log('WARN', `Personal Discord alert was sent without a usable message reference for ${recordId || 'unknown record'}`);
+    return false;
+  }
+
+  try {
+    const stocks = JSON.parse(fs.readFileSync(CONFIG.STOCKS_FILE, 'utf8'));
+    if (!Array.isArray(stocks)) {
+      throw new Error(`${CONFIG.STOCKS_FILE} does not contain an array`);
+    }
+    const stockIndex = stocks.findIndex(stock => stock.recordId === recordId);
+    if (stockIndex === -1) {
+      log('WARN', `Could not save Discord message reference for alert ${recordId}`);
+      return false;
+    }
+
+    stocks[stockIndex] = {
+      ...stocks[stockIndex],
+      discordMessageId: String(message.id),
+      discordChannelId: String(message.channel_id)
+    };
+    fs.writeFileSync(CONFIG.STOCKS_FILE, JSON.stringify(stocks, null, 2));
+    pushToGistOnly();
+    return true;
+  } catch (err) {
+    log('ERROR', `Failed to save Discord message reference for alert ${recordId}: ${err.message}`);
+    return false;
+  }
+};
+
+const sendPersonalWebhook = async (alertData, recordId = alertData.recordId) => {
   try {
     // Check master toggle first
     if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED) {
@@ -3927,7 +3955,9 @@ ${secLink}`;
     const personalMsg = { content: personalAlertContent };
     
     // Send to personal Discord webhook using node-fetch
-    const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
+    const webhookUrl = new URL(CONFIG.PERSONAL_WEBHOOK_URL);
+    webhookUrl.searchParams.set('wait', recordId ? 'true' : 'false');
+    const response = await fetch(webhookUrl.toString(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(personalMsg),
@@ -3938,51 +3968,190 @@ ${secLink}`;
       log('WARN', `Personal Discord webhook returned ${response.status} for $${alertData.ticker}`);
     } else {
       log('INFO', `Personal Discord alert sent for $${alertData.ticker}`);
+      if (recordId) {
+        try {
+          persistPersonalDiscordMessage(recordId, await response.json());
+        } catch (err) {
+          log('WARN', `Personal Discord alert was sent, but its message reference could not be read for ${recordId}: ${err.message}`);
+        }
+      }
     }
   } catch (err) {
     log('ERROR', `Personal webhook error for $${alertData.ticker}: ${err.message}`);
   }
 };
 
-const sendPersonalPriceMoveAlert = (stock, currentPrice, percentMove) => {
+const completedPersonalPriceMoveAlerts = new Set();
+const pendingPersonalPriceMoveAlerts = new Set();
+
+const getDuePersonalPriceMoveMilestones = (stock, percentMove) => {
+  if (!Number.isFinite(percentMove)) return [];
+
+  const thresholds = [...new Set([CONFIG.PERSONAL_PRICE_MOVE_ALERT_THRESHOLD, 20])]
+    .filter(threshold => Number.isFinite(threshold) && threshold > 0)
+    .sort((a, b) => a - b);
+  const sentMilestones = new Set(Array.isArray(stock.personalPriceAlertMilestonesSent)
+    ? stock.personalPriceAlertMilestonesSent
+    : []);
+
+  if (stock.personalPriceAlertSent) {
+    const previousPercent = Number(stock.personalPriceAlertPercent);
+    if (Number.isFinite(previousPercent) && previousPercent !== 0) {
+      const previousDirection = previousPercent > 0 ? 'up' : 'down';
+      thresholds.forEach(threshold => {
+        if (Math.abs(previousPercent) >= threshold) {
+          sentMilestones.add(`${previousDirection}:${threshold}`);
+        }
+      });
+    }
+  }
+
+  const direction = percentMove > 0 ? 'up' : 'down';
+  return thresholds.filter(threshold =>
+    Math.abs(percentMove) >= threshold && !sentMilestones.has(`${direction}:${threshold}`)
+  );
+};
+
+const persistPersonalPriceMoveMilestone = (stock, milestoneKey, percentMove) => {
+  try {
+    const stocks = JSON.parse(fs.readFileSync(CONFIG.STOCKS_FILE, 'utf8'));
+    if (!Array.isArray(stocks)) {
+      throw new Error(`${CONFIG.STOCKS_FILE} does not contain an array`);
+    }
+    const stockIndex = stocks.findIndex(savedStock => stock.recordId
+      ? savedStock.recordId === stock.recordId
+      : savedStock.ticker === stock.ticker
+        && savedStock.recordedAt === stock.recordedAt
+        && Number(savedStock.price) === Number(stock.price));
+    if (stockIndex === -1) {
+      log('WARN', `Could not persist price-move milestone for $${stock.ticker}`);
+      return false;
+    }
+
+    const savedStock = stocks[stockIndex];
+    const sentMilestones = new Set(Array.isArray(savedStock.personalPriceAlertMilestonesSent)
+      ? savedStock.personalPriceAlertMilestonesSent
+      : []);
+    sentMilestones.add(milestoneKey);
+    stocks[stockIndex] = {
+      ...savedStock,
+      personalPriceAlertSent: true,
+      personalPriceAlertPercent: percentMove,
+      personalPriceAlertMilestonesSent: [...sentMilestones]
+    };
+    fs.writeFileSync(CONFIG.STOCKS_FILE, JSON.stringify(stocks, null, 2));
+    pushToGistOnly();
+    return true;
+  } catch (err) {
+    log('ERROR', `Failed to persist price-move milestone for $${stock.ticker}: ${err.message}`);
+    return false;
+  }
+};
+
+const queuePersonalPriceMoveAlerts = (stock, currentPrice, percentMove, milestones) => {
+  const alertKey = stock.recordId || `${stock.ticker}:${stock.recordedAt || stock.price}`;
+  const queuedMilestones = milestones
+    .map(threshold => ({
+      threshold,
+      direction: percentMove > 0 ? 'up' : 'down',
+      key: `${percentMove > 0 ? 'up' : 'down'}:${threshold}`
+    }))
+    .filter(milestone => {
+      const key = `${alertKey}:${milestone.key}`;
+      if (completedPersonalPriceMoveAlerts.has(key) || pendingPersonalPriceMoveAlerts.has(key)) return false;
+      pendingPersonalPriceMoveAlerts.add(key);
+      return true;
+    });
+
+  if (queuedMilestones.length === 0) return;
+
+  void (async () => {
+    for (const milestone of queuedMilestones) {
+      const sent = await sendPersonalPriceMoveAlert(stock, currentPrice, percentMove, milestone.threshold);
+      if (!sent) break;
+
+      const key = `${alertKey}:${milestone.key}`;
+      completedPersonalPriceMoveAlerts.add(key);
+      persistPersonalPriceMoveMilestone(stock, milestone.key, percentMove);
+    }
+  })()
+    .catch(err => log('ERROR', `Price-move alert queue failed for $${stock.ticker}: ${err.message}`))
+    .finally(() => {
+      queuedMilestones.forEach(milestone => {
+        pendingPersonalPriceMoveAlerts.delete(`${alertKey}:${milestone.key}`);
+      });
+    });
+};
+
+const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, milestone) => {
   try {
     if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED || !CONFIG.PERSONAL_WEBHOOK_ENABLED || !CONFIG.PERSONAL_PRICE_MOVE_ALERT_ENABLED) {
-      return;
+      return false;
     }
     if (!CONFIG.PERSONAL_WEBHOOK_URL) {
       log('WARN', 'Personal webhook URL not configured');
-      return;
+      return false;
     }
-
-    const now = new Date();
-    const etTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
-    const etHour = etTime.getHours();
-    const etMinutes = etTime.getMinutes();
-    const dayOfWeek = etTime.getDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-    if (!isAlertAllowedNow()) {
-      return;
-    }
+    if (!isAlertAllowedNow()) return false;
 
     const direction = percentMove > 0 ? 'up' : 'down';
     const priceDisplay = currentPrice ? `**$${parseFloat(currentPrice).toFixed(2)}**` : 'N/A';
     const alertPriceDisplay = stock.price ? `**$${parseFloat(stock.price).toFixed(2)}**` : 'N/A';
     const percentDisplay = `**${Math.abs(percentMove).toFixed(2)}%**`;
+    const milestoneDisplay = `${percentMove > 0 ? '+' : '-'}${milestone}%`;
     const tradingViewLink = `https://www.tradingview.com/symbols/${stock.ticker}/`;
     const sideLabel = stock.direction === 'SHORT' || stock.isShort === true ? ' (*SHORT*)'
       : stock.direction === 'LONG' || stock.isShort === false ? ' (*LONG*)'
       : '';
-    const status = `↳ **$${stock.ticker}**${sideLabel} is ${direction} ${percentDisplay} from ${alertPriceDisplay} now trading @ ${priceDisplay}\n${tradingViewLink}`;
+    const status = `↳ **$${stock.ticker}**${sideLabel} is ${direction} ${percentDisplay} from ${alertPriceDisplay} (${milestoneDisplay} milestone); now trading @ ${priceDisplay}\n${tradingViewLink}`;
 
-    const personalMsg = { content: status };
-    fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
+    if (CONFIG.DISCORD_BOT_TOKEN && stock.discordChannelId && stock.discordMessageId) {
+      try {
+        const replyResponse = await fetch(`https://discord.com/api/v10/channels/${encodeURIComponent(stock.discordChannelId)}/messages`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bot ${CONFIG.DISCORD_BOT_TOKEN}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            content: status,
+            message_reference: {
+              message_id: String(stock.discordMessageId),
+              channel_id: String(stock.discordChannelId),
+              fail_if_not_exists: true
+            }
+          }),
+          timeout: 5000
+        });
+        if (replyResponse.ok) {
+          log('INFO', `Personal Discord price-move reply sent for $${stock.ticker} (${milestoneDisplay})`);
+          return true;
+        }
+        log('WARN', `Discord reply returned HTTP ${replyResponse.status} for $${stock.ticker}; falling back to a standalone alert`);
+      } catch (err) {
+        log('WARN', `Discord reply failed for $${stock.ticker}: ${err.message}; falling back to a standalone alert`);
+      }
+    } else {
+      const reason = !CONFIG.DISCORD_BOT_TOKEN ? 'DISCORD_BOT_TOKEN is not configured' : 'the original alert message reference is unavailable';
+      log('WARN', `Cannot reply to the original Discord alert for $${stock.ticker}: ${reason}; sending a standalone alert`);
+    }
+
+    const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(personalMsg),
+      body: JSON.stringify({ content: status }),
       timeout: 5000
-    }).catch(() => {});
+    });
+    if (!response.ok) {
+      log('WARN', `Personal price-move webhook returned HTTP ${response.status} for $${stock.ticker}`);
+      return false;
+    }
+
+    log('INFO', `Personal Discord standalone price-move alert sent for $${stock.ticker} (${milestoneDisplay})`);
+    return true;
   } catch (err) {
-    log('ERROR', `Personal price move webhook error: ${err.message}`);
+    log('ERROR', `Personal price-move alert failed for $${stock.ticker}: ${err.message}`);
+    return false;
   }
 };
 
@@ -7959,37 +8128,90 @@ function persistFilingTrackedStocks(stocks) {
   pushToGistOnly();
 }
 
+function isFilingAlertUnexpired(alert, now = Date.now()) {
+  const expiry = Date.parse(alert?.expiresAt);
+  return Number.isFinite(expiry) && expiry > now;
+}
+
+function buildFilingMonitorPayload(alert) {
+  return {
+    filings: (Array.isArray(alert.newFilings) ? alert.newFilings : [])
+      .map(filing => ({ ...filing, summary: filing.summary || buildFilingSummary(filing) }))
+  };
+}
+
+function truncateDiscordField(value, maxLength = 1024) {
+  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  if (!text) return 'Not available';
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
+}
+
+function getAlertCurrentPrice(alert) {
+  try {
+    if (!fs.existsSync(CONFIG.PERFORMANCE_FILE)) return null;
+    const performanceData = JSON.parse(fs.readFileSync(CONFIG.PERFORMANCE_FILE, 'utf8'));
+    const currentPrice = Number(performanceData[alert.ticker]?.currentPrice || performanceData[alert.ticker]?.current);
+    return Number.isFinite(currentPrice) && currentPrice > 0 ? currentPrice : null;
+  } catch (err) {
+    log('WARN', `Unable to read current price for $${alert.ticker} from ${CONFIG.PERFORMANCE_FILE}: ${err.message}`);
+    return null;
+  }
+}
+
 async function sendPersonalFilingUpdate(alert, filing) {
   if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED || !CONFIG.PERSONAL_WEBHOOK_ENABLED) return false;
   if (!CONFIG.PERSONAL_WEBHOOK_URL) {
     log('WARN', 'Personal webhook is enabled but its URL is not configured; SEC filing notification was not sent');
     return false;
   }
+  if (!isFilingAlertUnexpired(alert)) return false;
 
-  const filedAt = filing.filedAt
-    ? `${new Date(filing.filedAt).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET`
+  const filedDate = new Date(filing.filedAt || '');
+  const hasFiledDate = Number.isFinite(filedDate.getTime());
+  const filedAt = hasFiledDate
+    ? new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'America/New_York',
+      timeZoneName: 'short'
+    }).format(filedDate)
     : 'Time unavailable';
-  const sideLabel = alert.direction === 'SHORT' || alert.isShort === true ? ' (*SHORT*)'
-    : alert.direction === 'LONG' || alert.isShort === false ? ' (*LONG*)'
-    : '';
-  const status = `↳ **$${alert.ticker}**${sideLabel} New SEC Filing Disclosed`;
+  const isShort = alert.direction === 'SHORT' || alert.isShort === true;
+  const sideLabel = isShort ? 'SHORT' : 'LONG';
   const { summary, excerpt } = await getFilingDetails(alert.cik, filing);
-  const filingDetails = `**${filing.form}** · ${filedAt}`;
-  const link = filing.documentUrl || 'https://www.sec.gov/edgar/search/';
-  const content = [
-    status,
-    filingDetails,
-    filing.items ? `Forms: ${filing.items}` : '',
-    `**Summary:** ${summary}`,
-    excerpt ? `**Details:** “${excerpt}”` : '',
-    link
-  ].filter(Boolean).join('\n');
+  if (!isFilingAlertUnexpired(alert)) return false;
+
+  const itemCodes = [...new Set(String(filing.items || '').match(/\b[1-9]\.\d{2}\b/g) || [])];
+  const itemDetails = itemCodes.join(' · ');
+  const entryPrice = Number(alert.price);
+  const currentPrice = getAlertCurrentPrice(alert);
+  const formatPrice = price => `$${price.toFixed(price < 1 ? 4 : 2)}`;
+  const priceComparison = Number.isFinite(entryPrice) && entryPrice > 0
+    ? `Alert **${formatPrice(entryPrice)}** → Current **${currentPrice ? formatPrice(currentPrice) : 'unavailable'}**${currentPrice ? ` (${((currentPrice - entryPrice) / entryPrice * 100).toFixed(2)}% from alert)` : ''}`
+    : `Alert price unavailable → Current **${currentPrice ? formatPrice(currentPrice) : 'unavailable'}**`;
+  const embed = {
+    title: `New SEC filing · $${alert.ticker}`,
+    url: filing.documentUrl || 'https://www.sec.gov/edgar/search/',
+    description: `**${sideLabel} alert** · **${filing.form || 'SEC filing'}** · ${priceComparison}`,
+    color: isShort ? 0xEF4444 : 0x22C55E,
+    fields: [
+      { name: 'Filed (ET)', value: filedAt, inline: true },
+      ...(itemDetails ? [{ name: 'Reported items', value: truncateDiscordField(itemDetails), inline: true }] : []),
+      { name: 'Summary', value: truncateDiscordField(summary) },
+      ...(excerpt ? [{ name: 'Filing excerpt', value: truncateDiscordField(`“${excerpt}”`) }] : [])
+    ],
+    footer: { text: 'SEC EDGAR · Pleromics alert' },
+    ...(hasFiledDate ? { timestamp: filedDate.toISOString() } : {})
+  };
 
   try {
     const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }),
       timeout: 5000
     });
     if (!response.ok) {
@@ -8015,7 +8237,7 @@ function queueFilingDiscordNotifications(recordId) {
   }
 
   const alert = stocks.find(stock => stock.recordId === recordId);
-  if (!alert || !Array.isArray(alert.newFilings)) return;
+  if (!alert || !Array.isArray(alert.newFilings) || !isFilingAlertUnexpired(alert)) return;
 
   for (const filing of alert.newFilings) {
     if (!filing.accession || filing.discordNotifiedAt) continue;
@@ -8025,17 +8247,22 @@ function queueFilingDiscordNotifications(recordId) {
 
     setImmediate(async () => {
       try {
-        const sent = await sendPersonalFilingUpdate(alert, filing);
-        if (!sent) return;
-
         const latestStocks = readFilingTrackedStocks();
         const latestAlert = latestStocks.find(stock => stock.recordId === recordId);
         const latestFiling = latestAlert?.newFilings?.find(item => item.accession === filing.accession);
-        if (!latestFiling || latestFiling.discordNotifiedAt) return;
+        if (!latestAlert || !latestFiling || latestFiling.discordNotifiedAt || !isFilingAlertUnexpired(latestAlert)) return;
 
-        latestFiling.discordNotifiedAt = new Date().toISOString();
-        persistFilingTrackedStocks(latestStocks);
-        log('INFO', `Sent personal SEC filing notification for $${alert.ticker} (${filing.form})`);
+        const sent = await sendPersonalFilingUpdate(latestAlert, latestFiling);
+        if (!sent) return;
+
+        const updatedStocks = readFilingTrackedStocks();
+        const updatedAlert = updatedStocks.find(stock => stock.recordId === recordId);
+        const updatedFiling = updatedAlert?.newFilings?.find(item => item.accession === filing.accession);
+        if (!updatedFiling || updatedFiling.discordNotifiedAt) return;
+
+        updatedFiling.discordNotifiedAt = new Date().toISOString();
+        persistFilingTrackedStocks(updatedStocks);
+        log('INFO', `Sent personal SEC filing notification for $${updatedAlert.ticker} (${filing.form})`);
       } catch (err) {
         log('ERROR', `Unable to record SEC filing notification for $${alert.ticker}: ${err.message}`);
       } finally {
@@ -8096,6 +8323,8 @@ async function monitorFilingRecordInternal(recordId) {
   }
 
   const now = Date.now();
+  if (now >= alertEnd) return buildFilingMonitorPayload(alert);
+
   const cacheKey = `${recordId}-${alertStart}-${alertEnd}`;
   const cached = filingMonitorCache.get(cacheKey);
   if (cached && cached.expiresAt > now) {
@@ -8110,11 +8339,13 @@ async function monitorFilingRecordInternal(recordId) {
 
   if (alertStart <= now && boundedEnd > alertStart) {
     const data = await getSecRecentFilings(cik);
+    if (Date.now() >= alertEnd) return buildFilingMonitorPayload(alert);
+
     const recent = data.filings?.recent;
     const materialFormPattern = /^(8-K(?:\/A)?|6-K(?:\/A)?|424B[1-5]|S-[123]|S-[123]\/A|F-[123]|F-[123]\/A)$/i;
     const count = Array.isArray(recent?.form) ? recent.form.length : 0;
 
-    for (let i = 0; i < count && matching.length < 5; i++) {
+    for (let i = 0; i < count && matching.length < 5 && Date.now() < alertEnd; i++) {
       const form = String(recent.form[i] || '');
       if (!materialFormPattern.test(form)) continue;
 
@@ -8146,9 +8377,12 @@ async function monitorFilingRecordInternal(recordId) {
 
   const discoveredFilings = [];
   for (const filing of matching) {
+    if (Date.now() >= alertEnd) return buildFilingMonitorPayload(alert);
     const details = await getFilingDetails(cik, filing);
+    if (Date.now() >= alertEnd) return buildFilingMonitorPayload(alert);
     discoveredFilings.push({ ...filing, ...details, bullets: [details.summary], discordNotifiedAt: null });
   }
+  if (Date.now() >= alertEnd) return buildFilingMonitorPayload(alert);
 
   let latestAlert = alert;
   if (discoveredFilings.length) {
@@ -8168,10 +8402,7 @@ async function monitorFilingRecordInternal(recordId) {
     }
   }
 
-  const payload = {
-    filings: (Array.isArray(latestAlert.newFilings) ? latestAlert.newFilings : [])
-      .map(filing => ({ ...filing, summary: filing.summary || buildFilingSummary(filing) }))
-  };
+  const payload = buildFilingMonitorPayload(latestAlert);
   filingMonitorCache.set(cacheKey, { expiresAt: Date.now() + 60000, payload });
   while (filingMonitorCache.size > 500) {
     const oldestKey = filingMonitorCache.keys().next().value;
@@ -8227,6 +8458,10 @@ app.get('/api/filings/:cik', async (req, res) => {
     const payload = await monitorFilingRecord(recordId);
     const filings = [];
     for (const filing of payload.filings) {
+      if (!isFilingAlertUnexpired(alert)) {
+        filings.push(filing);
+        continue;
+      }
       filings.push({
         ...filing,
         ...await getFilingDetails(cik, filing)
