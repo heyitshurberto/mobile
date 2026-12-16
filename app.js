@@ -4103,7 +4103,7 @@ const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, mile
     const sideLabel = stock.direction === 'SHORT' || stock.isShort === true ? ' (*SHORT*)'
       : stock.direction === 'LONG' || stock.isShort === false ? ' (*LONG*)'
       : '';
-    const status = `↳ **$${stock.ticker}**${sideLabel} is ${direction} ${percentDisplay} from ${alertPriceDisplay} (${milestoneDisplay} milestone); now trading @ ${priceDisplay}\n${tradingViewLink}`;
+    const status = `↳ **$${stock.ticker}**${sideLabel} is ${direction} ${percentDisplay} from ${alertPriceDisplay} now trading @ ${priceDisplay}\n${tradingViewLink}`;
 
     if (CONFIG.DISCORD_BOT_TOKEN && stock.discordChannelId && stock.discordMessageId) {
       try {
@@ -4127,7 +4127,23 @@ const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, mile
           log('INFO', `Personal Discord price-move reply sent for $${stock.ticker} (${milestoneDisplay})`);
           return true;
         }
-        log('WARN', `Discord reply returned HTTP ${replyResponse.status} for $${stock.ticker}; falling back to a standalone alert`);
+        let discordError = null;
+        try {
+          discordError = await replyResponse.json();
+        } catch {
+          // Discord's error body is optional; the HTTP status still identifies the failed request.
+        }
+        const discordReason = [
+          discordError?.message,
+          discordError?.code ? `Discord error ${discordError.code}` : ''
+        ].filter(Boolean).join(' — ');
+        const permissionHint = replyResponse.status === 403
+          ? '; verify the bot is in the webhook server and has View Channel and Send Messages in the alert channel'
+          : '';
+        log(
+          'WARN',
+          `Discord reply returned HTTP ${replyResponse.status}${discordReason ? ` (${discordReason})` : ''} for $${stock.ticker}${permissionHint}; falling back to a standalone alert`
+        );
       } catch (err) {
         log('WARN', `Discord reply failed for $${stock.ticker}: ${err.message}; falling back to a standalone alert`);
       }
