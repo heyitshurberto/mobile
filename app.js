@@ -3952,7 +3952,7 @@ ${predatoryMessage ? predatoryMessage + '\n' : ''}${sepaMessage ? sepaMessage + 
 https://www.tradingview.com/chart/?symbol=${ticker}
 ${secLink}`;
     
-    const personalMsg = { content: personalAlertContent };
+    const personalMsg = { embeds: [{ description: personalAlertContent }] };
     
     // Send to personal Discord webhook using node-fetch
     const webhookUrl = new URL(CONFIG.PERSONAL_WEBHOOK_URL);
@@ -4104,6 +4104,7 @@ const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, mile
       : stock.direction === 'LONG' || stock.isShort === false ? ' (*LONG*)'
       : '';
     const status = `↳ **$${stock.ticker}**${sideLabel} is ${direction} ${percentDisplay} from ${alertPriceDisplay} now trading @ ${priceDisplay}\n${tradingViewLink}`;
+    const statusMessage = { embeds: [{ description: status }] };
 
     if (CONFIG.DISCORD_BOT_TOKEN_REPLY && stock.discordChannelId && stock.discordMessageId) {
       try {
@@ -4114,7 +4115,7 @@ const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, mile
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            content: status,
+            ...statusMessage,
             message_reference: {
               message_id: String(stock.discordMessageId),
               channel_id: String(stock.discordChannelId),
@@ -4155,7 +4156,7 @@ const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, mile
     const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: status }),
+      body: JSON.stringify(statusMessage),
       timeout: 5000
     });
     if (!response.ok) {
@@ -8176,8 +8177,12 @@ function getAlertCurrentPrice(alert) {
 
 async function sendPersonalFilingUpdate(alert, filing) {
   if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED || !CONFIG.PERSONAL_WEBHOOK_ENABLED) return false;
-  if (!CONFIG.PERSONAL_WEBHOOK_URL) {
-    log('WARN', 'Personal webhook is enabled but its URL is not configured; SEC filing notification was not sent');
+  if (!CONFIG.DISCORD_BOT_TOKEN_REPLY) {
+    log('WARN', 'DISCORD_BOT_TOKEN_REPLY is not configured; SEC filing reply was not sent');
+    return false;
+  }
+  if (!alert.discordChannelId || !alert.discordMessageId) {
+    log('WARN', `Original Discord alert reference is unavailable for SEC filing reply for $${alert.ticker}`);
     return false;
   }
   if (!isFilingAlertUnexpired(alert)) return false;
@@ -8186,12 +8191,13 @@ async function sendPersonalFilingUpdate(alert, filing) {
   const hasFiledDate = Number.isFinite(filedDate.getTime());
   const filedAt = hasFiledDate
     ? new Intl.DateTimeFormat('en-US', {
-      month: 'short',
+      month: 'long',
       day: 'numeric',
       year: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
-      timeZone: 'America/New_York',
+      second: '2-digit',
+      timeZone: 'UTC',
       timeZoneName: 'short'
     }).format(filedDate)
     : 'Time unavailable';
@@ -8201,48 +8207,68 @@ async function sendPersonalFilingUpdate(alert, filing) {
   if (!isFilingAlertUnexpired(alert)) return false;
 
   const itemCodes = [...new Set(String(filing.items || '').match(/\b[1-9]\.\d{2}\b/g) || [])];
-  const itemDetails = itemCodes.join(' · ');
-  const entryPrice = Number(alert.price);
-  const currentPrice = getAlertCurrentPrice(alert);
-  const formatPrice = price => `$${price.toFixed(price < 1 ? 4 : 2)}`;
-  const priceComparison = Number.isFinite(entryPrice) && entryPrice > 0
-    ? `Alert **${formatPrice(entryPrice)}** → Current **${currentPrice ? formatPrice(currentPrice) : 'unavailable'}**${currentPrice ? ` (${((currentPrice - entryPrice) / entryPrice * 100).toFixed(2)}% from alert)` : ''}`
-    : `Alert price unavailable → Current **${currentPrice ? formatPrice(currentPrice) : 'unavailable'}**`;
+  const itemDetails = itemCodes.join(', ');
+  const filingUrl = filing.documentUrl || 'https://www.sec.gov/edgar/search/';
+  const companyName = [alert.companyName, alert.filerName]
+    .find(name => typeof name === 'string' && name.trim() && !/^(?:n\/a|unknown)$/i.test(name.trim()));
+  const filingContent = [
+    companyName
+      ? `> *${companyName.trim()}* ***${filing.form || 'SEC filing'}***`
+      : `> ***${filing.form || 'SEC filing'}***`,
+    itemDetails ? `***Forms:*** ${truncateDiscordField(itemDetails)}` : '',
+    `***Summary:*** ${truncateDiscordField(summary, 1200)}`,
+    excerpt ? `***Details:*** “${truncateDiscordField(excerpt, 800)}”` : '',
+    `*[Open SEC Filing](${filingUrl})*`,
+    `-# *${filedAt}*`,
+  ].filter(Boolean).join('\n\n');
   const embed = {
-    title: `New SEC filing · $${alert.ticker}`,
-    url: filing.documentUrl || 'https://www.sec.gov/edgar/search/',
-    description: `**${sideLabel} alert** · **${filing.form || 'SEC filing'}** · ${priceComparison}`,
+    title: `↳ $${alert.ticker} (${sideLabel}) · New SEC Filing Disclosed`,
+    description: filingContent,
     color: isShort ? 0xEF4444 : 0x22C55E,
-    fields: [
-      { name: 'Filed (ET)', value: filedAt, inline: true },
-      ...(itemDetails ? [{ name: 'Reported items', value: truncateDiscordField(itemDetails), inline: true }] : []),
-      { name: 'Summary', value: truncateDiscordField(summary) },
-      ...(excerpt ? [{ name: 'Filing excerpt', value: truncateDiscordField(`“${excerpt}”`) }] : [])
-    ],
-    footer: { text: 'SEC EDGAR · Pleromics alert' },
-    ...(hasFiledDate ? { timestamp: filedDate.toISOString() } : {})
   };
 
   try {
-    const response = await fetch(CONFIG.PERSONAL_WEBHOOK_URL, {
+    const response = await fetch(`https://discord.com/api/v10/channels/${encodeURIComponent(alert.discordChannelId)}/messages`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }),
+      headers: {
+        'Authorization': `Bot ${CONFIG.DISCORD_BOT_TOKEN_REPLY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        embeds: [embed],
+        allowed_mentions: { parse: [] },
+        message_reference: {
+          message_id: String(alert.discordMessageId),
+          channel_id: String(alert.discordChannelId),
+          fail_if_not_exists: true
+        }
+      }),
       timeout: 5000
     });
     if (!response.ok) {
-      log('WARN', `Personal SEC filing webhook returned HTTP ${response.status} for $${alert.ticker}`);
+      let discordError = null;
+      try {
+        discordError = await response.json();
+      } catch {
+        // Discord's error body is optional; the HTTP status still identifies the failed request.
+      }
+      const discordReason = [
+        discordError?.message,
+        discordError?.code ? `Discord error ${discordError.code}` : ''
+      ].filter(Boolean).join(' — ');
+      log('WARN', `Personal SEC filing reply returned HTTP ${response.status}${discordReason ? ` (${discordReason})` : ''} for $${alert.ticker}`);
       return false;
     }
+    log('INFO', `Personal SEC filing reply sent for $${alert.ticker} (${filing.form || 'SEC filing'})`);
     return true;
   } catch (err) {
-    log('ERROR', `Personal SEC filing webhook failed for $${alert.ticker}: ${err.message}`);
+    log('ERROR', `Personal SEC filing reply failed for $${alert.ticker}: ${err.message}`);
     return false;
   }
 }
 
 function queueFilingDiscordNotifications(recordId) {
-  if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED || !CONFIG.PERSONAL_WEBHOOK_ENABLED || !CONFIG.PERSONAL_WEBHOOK_URL) return;
+  if (!CONFIG.ALERTS_DISTRIBUTION_ENABLED || !CONFIG.PERSONAL_WEBHOOK_ENABLED) return;
 
   let stocks;
   try {
