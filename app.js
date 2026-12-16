@@ -85,7 +85,7 @@ const CONFIG = {
   // Discord settings
   PERSONAL_WEBHOOK_URL: process.env.PERSONAL_WEBHOOK_URL || '', // Personal Discord webhook URL
   PERSONAL_WEBHOOK_ENABLED: process.env.PERSONAL_WEBHOOK_ENABLED === 'true', // Enable/disable personal webhook (default: false, set to 'true' in .env to enable)
-  DISCORD_BOT_TOKEN: process.env.DISCORD_BOT_TOKEN || '', // Bot token for replying to personal price-move alerts
+  DISCORD_BOT_TOKEN_REPLY: process.env.DISCORD_BOT_TOKEN_REPLY || '', // Bot token for replying to webhook alerts
   PAID_WEBHOOK_URL: process.env.PAID_WEBHOOK_URL || '', // Paid Discord webhook URL
   PAID_WEBHOOK_ENABLED: process.env.PAID_WEBHOOK_ENABLED === 'true', // Enable/disable paid webhook (default: false, set to 'true' in .env to enable)
   ALERTS_DISTRIBUTION_ENABLED: process.env.ALERTS_DISTRIBUTION_ENABLED !== 'false' && process.env.ALERTS_DISTRIBUTION_ENABLED !== '0', // Master toggle for all alert distribution (webhooks + GitHub push) (default: true)
@@ -4105,12 +4105,12 @@ const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, mile
       : '';
     const status = `↳ **$${stock.ticker}**${sideLabel} is ${direction} ${percentDisplay} from ${alertPriceDisplay} now trading @ ${priceDisplay}\n${tradingViewLink}`;
 
-    if (CONFIG.DISCORD_BOT_TOKEN && stock.discordChannelId && stock.discordMessageId) {
+    if (CONFIG.DISCORD_BOT_TOKEN_REPLY && stock.discordChannelId && stock.discordMessageId) {
       try {
         const replyResponse = await fetch(`https://discord.com/api/v10/channels/${encodeURIComponent(stock.discordChannelId)}/messages`, {
           method: 'POST',
           headers: {
-            'Authorization': `Bot ${CONFIG.DISCORD_BOT_TOKEN}`,
+            'Authorization': `Bot ${CONFIG.DISCORD_BOT_TOKEN_REPLY}`,
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
@@ -4148,7 +4148,7 @@ const sendPersonalPriceMoveAlert = async (stock, currentPrice, percentMove, mile
         log('WARN', `Discord reply failed for $${stock.ticker}: ${err.message}; falling back to a standalone alert`);
       }
     } else {
-      const reason = !CONFIG.DISCORD_BOT_TOKEN ? 'DISCORD_BOT_TOKEN is not configured' : 'the original alert message reference is unavailable';
+      const reason = !CONFIG.DISCORD_BOT_TOKEN_REPLY ? 'DISCORD_BOT_TOKEN_REPLY is not configured' : 'the original alert message reference is unavailable';
       log('WARN', `Cannot reply to the original Discord alert for $${stock.ticker}: ${reason}; sending a standalone alert`);
     }
 
