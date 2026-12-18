@@ -7908,7 +7908,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
             const overallWinRate = totalTrades ? (winningTrades / totalTrades * 100).toFixed(1) : '0.0';
             const tradeBreakdowns = {
                 total: {
-                    title: 'Alert Breakdown',
+                    title: 'SIgnal Ledger',
                     value: `${totalTrades}`,
                     label: 'alerts recorded',
                     summary: `${totalLongTrades} long · ${totalShortTrades} short · ${parseFloat(avgPerformance) >= 0 ? '+' : ''}${avgPerformance}% mean peak move.`,
