@@ -1200,7 +1200,7 @@ document.addEventListener('DOMContentLoaded', function() {
             right: 10px;
             margin-top: 12px !important;
             margin-bottom: 18px !important;
-            font-size: 10px;
+            font-size: 10.5px;
             color: #333333;
             text-align: right;
             display: flex;
@@ -5270,7 +5270,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="popup-content">
                             <h3 style="font-size: 11px; padding-left: 4px; color: ${document.body.classList.contains('dark-mode') ? '#e0e0e0' : '#444'};">$${alert.ticker} ︱ ${cleanTitle ? ' ' + cleanTitle : ''} <span style="color: ${isShort ? '#ff0000' : '#00cc00'}; font-size: 11px; font-style: italic; margin-left: 4px;">[${isShort ? 'SHORT' : 'LONG'}]</span></h3>                        <div class="popup-details">
                             <div class="popup-section">
-                                <h4 style="font-size: 10px;">Alert Details</h4>
+                                <h4 style="font-size: 10px; font-style: normal; font-weight: bold;">Alert Details</h4>
                                 <pre style="margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05); word-wrap: break-word; white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; max-width: 100%;"><span style="opacity: 0.7;">Alert:</span> ${alertAge}
 <span style="opacity: 0.7;">Date:</span> ${alert.alertTime ? new Date(alert.alertTime).toLocaleDateString() + ' ' + new Date(alert.alertTime).toLocaleTimeString() : 'N/A'}
 <span style="opacity: 0.7;">Inc:</span> ${alert.incorporated || 'N/A'}
@@ -5278,7 +5278,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <span style="opacity: 0.7;">Sector:</span> ${alert.sector || 'N/A'}</pre>
                             </div>
                             <div class="popup-section">
-                                <h4>Price Action</h4>
+                                <h4 style="font-style: normal; font-weight: bold;">Price Action</h4>
                                 <pre style="margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);"><span style="opacity: 0.7;">Alert Price:</span> $${alert.alertPrice.toFixed(4)}
 <span style="opacity: 0.7;">Current:</span> $${alert.currentPrice.toFixed(4)}
 <span style="opacity: 0.7;">Highest:</span> $${(alert.peakPrice || alert.currentPrice).toFixed(4)}
@@ -5286,7 +5286,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <span style="opacity: 0.7;">Move:</span> ${displayPercentMove}% ($${priceMove})</pre>
                             </div>
                             <div class="popup-section">
-    <h4>Company Disclosures</h4>
+    <h4 style="font-style: normal; font-weight: bold;">Company Disclosures</h4>
     ${alert.signals && typeof alert.signals === 'object' && Object.keys(alert.signals).length > 0 ? 
         `<div style="display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 4px 8px; margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; white-space: normal; overflow-wrap: anywhere; word-break: normal; max-width: 100%;">` +
         Object.entries(alert.signals).filter(([signal]) => signal !== 'Reverse Split Event').map(([signal, reasons]) => 
@@ -5295,7 +5295,7 @@ document.addEventListener('DOMContentLoaded', function() {
         : '<div style="margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.3; font-family: monospace; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);">No signals detected</div>'}
 </div>
 <div class="popup-section">
-                                <h4>Quote Financials</h4>
+                                <h4 style="font-style: normal; font-weight: bold;">Quote Financials</h4>
                                 <pre style="margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);"><span style="opacity: 0.7;">Market Cap:</span> ${alert.marketCap ? '$' + alert.marketCap.toLocaleString() : 'N/A'}
 <span style="opacity: 0.7;">Shares:</span> ${alert.sharesOutstanding ? alert.sharesOutstanding.toLocaleString() : 'N/A'}
 <span style="opacity: 0.7;">Float:</span> ${alert.float ? alert.float.toLocaleString() : 'N/A'}
@@ -7908,17 +7908,17 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
             const overallWinRate = totalTrades ? (winningTrades / totalTrades * 100).toFixed(1) : '0.0';
             const tradeBreakdowns = {
                 total: {
-                    title: 'Signal Ledger',
+                    title: 'Ledger Overview',
                     value: `${totalTrades}`,
                     label: 'alerts recorded',
-                    summary: `${totalLongTrades} long · ${totalShortTrades} short · ${parseFloat(avgPerformance) >= 0 ? '+' : ''}${avgPerformance}% mean peak move.`,
+                    summary: `${totalLongTrades} Long · ${totalShortTrades} Short · ${unchangedTrades} Draws · Average peak return: ${parseFloat(avgPerformance) >= 0 ? '+' : ''}${avgPerformance}%.`,
                     groups: [{ title: 'Highest peak moves', trades: tradeDetails, usePeakReturn: true }]
                 },
                 winRate: {
-                    title: 'Return Breakdown',
+                    title: 'Perfomance Breakdown',
                     value: `${overallWinRate}%`,
-                    label: 'win rate',
-                    summary: `${winningTrades} wins · ${losingTrades} losses · ${unchangedTrades} draws.`,
+                    label: `${winningTrades} WINS · ${losingTrades} LOSSES · ${unchangedTrades} DRAWS`,
+                    summary: "Win rate reflects each alert's strongest recorded price movement.",
                     groups: [
                         { title: 'Wins', trades: winningTradesList, usePeakReturn: true },
                         { title: 'Losses', trades: losingTradesList, usePeakReturn: true, ascending: true },
@@ -7926,10 +7926,10 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     ]
                 },
                 longWin: {
-                    title: 'Long Win Rate',
+                    title: 'Long Results',
                     value: `${longWinRate}%`,
                     label: `${longWins} wins · ${longLosingTradesList.length} losses · ${longUnchangedTradesList.length} draws`,
-                    summary: 'Classified by the largest recorded move per alert.',
+                    summary: 'Measured by the largest recorded move relative to the long position.',
                     groups: [
                         { title: 'Long Wins', trades: longWinningTradesList, usePeakReturn: true },
                         { title: 'Long Losses', trades: longLosingTradesList, usePeakReturn: true, ascending: true },
@@ -7937,10 +7937,10 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     ]
                 },
                 shortWin: {
-                    title: 'Short Win Rate',
+                    title: 'Short Results',
                     value: `${shortWinRate}%`,
                     label: `${shortWins} wins · ${shortLosingTradesList.length} losses · ${shortUnchangedTradesList.length} draws`,
-                    summary: 'Classified by the largest recorded move per alert.',
+                    summary: 'Measured by the largest recorded move relative to the short position.',
                     groups: [
                         { title: 'Short Wins', trades: shortWinningTradesList, usePeakReturn: true },
                         { title: 'Short Losses', trades: shortLosingTradesList, usePeakReturn: true, ascending: true },
@@ -7948,7 +7948,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     ]
                 },
                 winsLosses: {
-                    title: 'Outcome Analysis',
+                    title: 'Alert Record',
                     value: `${winningTrades} / ${losingTrades} / ${unchangedTrades}`,
                     label: 'wins / losses / draws',
                     summary: "Historical alert overview, with draws indicating no price movement.",
@@ -7988,6 +7988,9 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     : metric === 'avgWin' ? '#00aa00'
                     : metric === 'avgLoss' ? '#ff3333'
                     : 'inherit';
+                const valueGlow = isDark
+                    ? '0 0 8px rgba(255,255,255,0.16)'
+                    : '0 0 8px rgba(0,0,0,0.1)';
                 const valueContent = metric === 'winsLosses'
                     ? `<span style="color:#00aa00;">${winningTrades}</span> / <span style="color:#ff3333;">${losingTrades}</span> / <span style="color:${isDark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)'};">${unchangedTrades}</span>`
                     : breakdown.value;
@@ -8016,7 +8019,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                 contentBody.style.width = 'calc(100% - 8px)';
                 contentBody.innerHTML = `
                     <div style="padding:10px;border-radius:8px;background:${isDark ? '#292929' : '#f5f6f7'};margin-bottom:14px;">
-                        <strong style="display:block;font-size:19px;line-height:1.2;color:${valueColor};">${valueContent}</strong>
+                        <strong style="display:block;font-size:19px;line-height:1.2;color:${valueColor};text-shadow:${valueGlow};">${valueContent}</strong>
                         <span style="display:block;font-size:10px;opacity:.65;margin:2px 0 5px;text-transform:uppercase;letter-spacing:.35px;">${breakdown.label}</span>
                         <span style="font-size:11px;line-height:1.4;opacity:.8;">${breakdown.summary}</span>
                     </div>
@@ -8145,7 +8148,11 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                         font-family: 'DejaVu Sans', 'DejaVu Sans Light', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                     }
                     .core-overview .trade-return {
-                        font-style: italic;
+                        font-style: normal;
+                        font-weight: 500;
+                        font-size: 10.5px;
+                        font-variant-numeric: tabular-nums;
+                        letter-spacing: -0.15px;
                     }
                     .trade-item:hover {
                         background: ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)'};
@@ -8184,7 +8191,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                             <h3 style="font-family: 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; text-decoration:underline; text-underline-offset:2px;">Overall Performance</h3>
                             <div class="trade-item" style="cursor: pointer;" onclick="window.showTradeBreakdown('total')">
                                 <span>Total Alerts</span>
-                                <span class="trade-return" style="font-style: italic;">${totalTrades}</span>
+                                <span class="trade-return">${totalTrades}</span>
                             </div>
                             <div class="trade-item" style="cursor: pointer;" onclick="window.showTradeBreakdown('winRate')">
                                 <span>Win Rate</span>
