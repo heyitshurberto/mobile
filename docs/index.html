@@ -1140,6 +1140,27 @@ document.addEventListener('DOMContentLoaded', function() {
             scrollbar-width: thin;
         }
 
+        @media (max-width: 768px) {
+            html.android .trade-breakdown {
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                touch-action: manipulation;
+            }
+
+            html.android .trade-breakdown-box {
+                transform: scale(0.8);
+            }
+
+            html.android .trade-breakdown-close {
+                width: 23px !important;
+                height: 23px !important;
+                min-width: 23px !important;
+                min-height: 23px !important;
+                font-size: 20px !important;
+                line-height: 23px !important;
+            }
+        }
+
         .breakdown-cue {
             display: inline-flex;
             align-items: center;
@@ -1570,7 +1591,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 margin: 2px 0 !important;
             }
 
-            .popup-section div[style*="display: grid"] {
+            .popup-section .company-disclosures-content {
                 font-size: 8px !important;
                 line-height: 1.2 !important;
                 padding: 2px !important;
@@ -5288,9 +5309,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="popup-section">
     <h4 style="font-style: normal; font-weight: bold;">Company Disclosures</h4>
     ${alert.signals && typeof alert.signals === 'object' && Object.keys(alert.signals).length > 0 ? 
-        `<div style="display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 4px 8px; margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; white-space: normal; overflow-wrap: anywhere; word-break: normal; max-width: 100%;">` +
+        `<div class="company-disclosures-content" style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; white-space: normal; overflow-wrap: anywhere; word-break: normal; max-width: 100%;">` +
         Object.entries(alert.signals).filter(([signal]) => signal !== 'Reverse Split Event').map(([signal, reasons]) => 
-            `<div style="display: contents;"><span style="opacity: 0.7; grid-column: 1;">${signal}:</span><span style="grid-column: 2; overflow-wrap: anywhere; word-break: normal;">${formatSignalValue(signal, reasons)}</span></div>`
+            `<div style="display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 0 8px; min-width: 0;"><span style="min-width: 0; opacity: 0.7; overflow-wrap: anywhere;">${signal}:</span><span style="min-width: 0; overflow-wrap: anywhere; word-break: normal;">${formatSignalValue(signal, reasons)}</span></div>`
         ).join('') + `</div>`
         : '<div style="margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.3; font-family: monospace; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);">No signals detected</div>'}
 </div>
@@ -5306,7 +5327,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
         // Format financial ratio signals with simple phrasing
         const simplePhrase = sig.replace(/\s*\([^)]*\)/g, '');
         return '• ' + simplePhrase;
-    }).join('\n') + (alert.hasTuesdayBonus || (alert.bonusSignals && typeof alert.bonusSignals === 'object' && Object.keys(alert.bonusSignals).length > 0) ? '\n' : '') : ''}${(alert.hasTuesdayBonus || (alert.bonusSignals && typeof alert.bonusSignals === 'object' && Object.keys(alert.bonusSignals).length > 0)) ? '<div style="white-space: normal; word-break: break-word; max-width: 100%; display: inline-block;"><span style="opacity: 0.7;">Bonus:</span> ' + (() => {
+    }).join('\n') + (alert.hasTuesdayBonus || (alert.bonusSignals && typeof alert.bonusSignals === 'object' && Object.keys(alert.bonusSignals).length > 0) ? '\n' : '') : ''}</pre>${(alert.hasTuesdayBonus || (alert.bonusSignals && typeof alert.bonusSignals === 'object' && Object.keys(alert.bonusSignals).length > 0)) ? '<div style="white-space: normal; word-break: break-word; max-width: 100%; display: inline-block;"><span style="opacity: 0.7;">Bonus:</span> ' + (() => {
         let bonusItems = [];
         let services = [];
         if (alert.hasTuesdayBonus) bonusItems.push('Tuesday Window');
@@ -5323,7 +5344,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
         let result = bonusItems.join(', ');
         if (services.length > 0) result += '\n' + services.join('\n');
         return result;
-    })() + '</div>' : ''}<pre>
+    })() + '</div>' : ''}
                             </div>
                         </div>
                         <div class="popup-footer">
@@ -7999,6 +8020,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                 overlay.style.cssText = 'position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);cursor:pointer;';
 
                 const box = document.createElement('div');
+                box.className = 'trade-breakdown-box';
                 box.style.cssText = `position:relative;display:flex;flex-direction:column;box-sizing:border-box;background:${isDark ? '#1e1e1e' : '#fff'};color:${isDark ? '#fff' : '#222'};border:1px solid ${isDark ? '#383838' : '#e5e7eb'};border-radius:14px;padding:16px;max-width:450px;width:92%;max-height:78vh;overflow:hidden;cursor:default;`;
                 const header = document.createElement('div');
                 header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;padding-right:22px;flex-shrink:0;';
@@ -8055,10 +8077,18 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                 box.appendChild(content);
                 overlay.appendChild(box);
                 overlay.addEventListener('click', event => {
-                    if (event.target === overlay) overlay.remove();
+                    if (event.target === overlay) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        overlay.remove();
+                    }
                 });
                 box.addEventListener('click', event => event.stopPropagation());
-                box.querySelector('.trade-breakdown-close').addEventListener('click', () => overlay.remove());
+                box.querySelector('.trade-breakdown-close').addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    overlay.remove();
+                });
                 document.body.appendChild(overlay);
             };
 
