@@ -8219,7 +8219,7 @@ async function sendPersonalFilingUpdate(alert, filing) {
     `***Summary:*** ${truncateDiscordField(summary, 1200)}`,
     excerpt ? `***Details:*** “${truncateDiscordField(excerpt, 800)}”` : '',
     `*[Open SEC Filing](${filingUrl})*`,
-    `-# *${filedAt}*`,
+    `-# ${filedAt}`,
   ].filter(Boolean).join('\n\n');
   const embed = {
     title: `↳ $${alert.ticker} (${sideLabel}) · New SEC Filing Disclosed`,
