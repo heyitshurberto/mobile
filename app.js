@@ -957,6 +957,28 @@ const strongBearishSignals = [
   'Underwritten Offering'
 ];
 
+function hasHardClinicalResult(text) {
+  return /(?:topline\s+(?:data|results?)|statistically\s+significant|met(?:ting)?\s+(?:the\s+)?primary\s+endpoint|primary\s+endpoint\s+(?:met|achieved|passed)|positive\s+(?:phase\s*[123]|efficacy)|(?:efficacy|clinical\s+efficacy)\s+(?:result|results|endpoint|met|achieved|demonstrated|positive)|demonstrated?\s+(?:positive\s+)?efficacy|achieved?\s+(?:efficacy|clinical\s+efficacy))/i.test(text);
+}
+
+function hasClinicalSignal(text, signalCategories) {
+  const clinicalCategories = ['Clinical Success', 'Clinical Milestone', 'FDA Approved', 'Failed Trial', 'Post-Hoc Salvage'];
+  if (clinicalCategories.some(category => signalCategories.includes(category))) return true;
+  return /\b(?:phase\s*[123]|clinical\s+(?:trial|study|development)|FDA|efficacy|topline|primary\s+endpoint|statistically\s+significant)\b/i.test(text);
+}
+
+function hasDilutionSignal(text, signalCategories) {
+  const dilutionCategories = [
+    'Capital Raise',
+    'Convertible Debt',
+    'Offering At A Discount',
+    'Private Placement',
+    'Underwritten Offering'
+  ];
+  if (dilutionCategories.some(category => signalCategories.includes(category))) return true;
+  return /(?:unregistered\s+(?:equity|securities|shares)\s+(?:sale|sales|offering)|(?:sale|sales)\s+of\s+unregistered\s+(?:equity|securities|shares)|\bReg(?:ulation)?\s*S\b)/i.test(text);
+}
+
 // ╭──────────────────────────────────────────────────────────────────╮
 // Timing Metadata: Is this catalyst 'IMMEDIATE' or 'FUTURE'?
 // Markets discount future promises differently than present actions.
@@ -11038,6 +11060,26 @@ if (process.stdin.isTTY) {
           
           // Signal aggregation: Extract all detected signals for filtering and scoring evaluation
           const signalCategories = Object.keys(semanticSignals || {});
+
+          const hasHardClinical = hasHardClinicalResult(text);
+          const hasClinical = hasClinicalSignal(text, signalCategories);
+          const hasDilution = hasDilutionSignal(text, signalCategories);
+
+          if (!isOnCTBWatchlist && shortOpportunity === true && numFloat !== null && numFloat < 8000000 && hasHardClinical) {
+            skipReason = 'SHORT skipped: hard clinical result with float below 8M';
+            saveToCSV({ ...alertData, skipReason, direction: 'SHORT', isShort: true });
+            log('SKIP', `$${ticker}, ${skipReason}`);
+            console.log('');
+            continue;
+          }
+
+          if (!isOnCTBWatchlist && longOpportunity === true && hasClinical && hasDilution) {
+            skipReason = 'LONG skipped: clinical signal mixed with dilution';
+            saveToCSV({ ...alertData, skipReason, direction: 'LONG', isShort: false });
+            log('SKIP', `$${ticker}, ${skipReason}`);
+            console.log('');
+            continue;
+          }
           
           // Pattern matching: Identify high-confidence trade scenarios from signal combinations
           const deterministic = detectDeterministicPatterns(semanticSignals, text, modifiersMap);
@@ -11786,6 +11828,22 @@ if (process.stdin.isTTY) {
                 if (ctbDirection === 'LONG' && ctbHasDilutionOnly) {
                   alertData.skipReason = 'CTB filter: pure dilution without strong bullish catalyst';
                   saveToCSV(alertData);
+                  continue;
+                }
+
+                if (ctbDirection === 'SHORT' && numFloat !== null && numFloat < 8000000 && hasHardClinicalResult(text)) {
+                  alertData.skipReason = 'SHORT skipped: hard clinical result with float below 8M';
+                  saveToCSV({ ...alertData, skipReason: alertData.skipReason, direction: 'SHORT', isShort: true });
+                  log('SKIP', `$${ticker}, ${alertData.skipReason}`);
+                  console.log('');
+                  continue;
+                }
+
+                if (ctbDirection === 'LONG' && hasClinicalSignal(text, signalCategories) && hasDilutionSignal(text, signalCategories)) {
+                  alertData.skipReason = 'LONG skipped: clinical signal mixed with dilution';
+                  saveToCSV({ ...alertData, skipReason: alertData.skipReason, direction: 'LONG', isShort: false });
+                  log('SKIP', `$${ticker}, ${alertData.skipReason}`);
+                  console.log('');
                   continue;
                 }
 
