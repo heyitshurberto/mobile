@@ -4688,7 +4688,7 @@ const renderLoginPage = () => `
     }
     body {
       font-family: 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
-      background-color: #f5f3eff8;
+      background-color: #050607;
       background-attachment: fixed;
       display: flex;
       justify-content: center;
@@ -4697,6 +4697,7 @@ const renderLoginPage = () => `
       color: #2c2c2c;
       transition: background 0.3s ease, color 0.3s ease;
       position: relative;
+      isolation: isolate;
       overflow: hidden;
       box-sizing: border-box;
       -webkit-user-select: none;
@@ -4920,7 +4921,7 @@ const renderLoginPage = () => `
       100% { background-position: 290px -180px, 150px 95px, 370px -120px, 230px 105px, 110px 35px, 350px 115px, 190px -175px, 410px 55px, 70px -135px, 320px 135px; opacity: 0.16; }
     }
     body.dark-mode {
-      background-color: #0f0f0ff9;
+      background-color: #050607;
       color: #e0e0e0;
     }
     body.dark-mode::after {
@@ -4945,6 +4946,30 @@ const renderLoginPage = () => `
         radial-gradient(3.4px 3.4px at 60% 25%, rgba(245, 245, 245, 0.90) 1px, transparent 1px),
         radial-gradient(0.88px 0.88px at 25% 85%, rgba(245, 245, 245, 0.66) 1px, transparent 1px),
         radial-gradient(2.95px 2.95px at 75% 65%, rgba(245, 245, 245, 0.83) 1px, transparent 1px);
+    }
+    body::after {
+      display: none;
+    }
+    .login-background {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background: #050607;
+    }
+    .login-background canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .login-background::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 46%, transparent 12%, rgba(5, 6, 7, 0.06) 70%, rgba(5, 6, 7, 0.38) 100%),
+        linear-gradient(to bottom, transparent 45%, rgba(5, 6, 7, 0.12));
     }
     .container {
       background: linear-gradient(135deg, #f5f5f5 44%, #cfcfcfff 90%, #d8d6d6ae 100%);
@@ -5594,17 +5619,13 @@ const renderLoginPage = () => `
       
       /* Apple: professional subtle background pattern */
       body {
-        background-color: #f5f5f5 !important;
-        background-image: radial-gradient(circle, rgba(200, 200, 200, 0.2) 1px, transparent 1px) !important;
-        background-size: 24px 24px !important;
-        background-position: 0 0 !important;
+        background-color: #050607 !important;
+        background-image: none !important;
       }
       
       body.dark-mode {
-        background-color: #1a1a1a !important;
-        background-image: radial-gradient(circle, rgba(80, 80, 80, 0.25) 1px, transparent 1px) !important;
-        background-size: 24px 24px !important;
-        background-position: 0 0 !important;
+        background-color: #050607 !important;
+        background-image: none !important;
       }
       
       /* Mobile media query for request access modal */
@@ -5752,6 +5773,9 @@ const renderLoginPage = () => `
   </style>
 </head>
 <body>
+  <div class="login-background" aria-hidden="true">
+    <canvas id="loginTunnel"></canvas>
+  </div>
   <div class="container" id="loginContainer">
     <div style="position: absolute; top: 10px; left: 10px; display: flex; gap: 9px; align-items: center;">
       <a href="#" onclick="customConfirm('Join the <b><i>Pleromics Ψ</i></b> Community?', 'https://discord.gg/fGaje7478P'); return false;" style="text-decoration: none; display: inline-flex; align-items: center; padding: 4px 4px; border-radius: 5px; transition: opacity 0.2s; cursor: pointer;" onmouseover="this.style.opacity='0.6'" onmouseout="this.style.opacity='1'"><img src="/docs/tele.png" alt="Discord" style="height: 25px; width: 24px; filter: brightness(0) saturate(100%);" class="social-logo"></a>
@@ -5828,6 +5852,177 @@ const renderLoginPage = () => `
     </div>
   </div>
   
+  <script>
+    (() => {
+      const canvas = document.getElementById('loginTunnel');
+      const context = canvas && canvas.getContext('2d', { alpha: false });
+      if (!canvas || !context) return;
+
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const tileSize = 0.82;
+      const cameraDistance = 2.1;
+      const terrainPeriod = tileSize * 24;
+      const depthCount = 80;
+      let width = 0;
+      let height = 0;
+      let pixelRatio = 1;
+      let travel = 0;
+      let elapsed = 0;
+      let lastFrame = 0;
+      let animationFrame = 0;
+
+      const surfaceHeight = (x, z) => {
+        const angle = (2 * Math.PI * (z % terrainPeriod)) / terrainPeriod;
+        return 0.62 * Math.sin(angle + x * 0.16)
+          + 0.23 * Math.sin(angle * 2 - x * 0.24)
+          + 0.1 * Math.cos(angle * 3 + x * 0.11);
+      };
+
+      const surfaceElevation = (x, cameraZ) => {
+        const transitionDepth = 11
+          + Math.sin(x * 0.19 + elapsed * 0.34) * 1.1
+          + Math.sin(x * 0.31 - elapsed * 0.23) * 0.45;
+        const blendPosition = Math.max(0, Math.min(1, (cameraZ - (transitionDepth - 3)) / 6));
+        const blend = blendPosition * blendPosition * (3 - 2 * blendPosition);
+        const ripple = Math.sin(blendPosition * Math.PI * 5 + elapsed * 1.15 + x * 0.32)
+          * Math.sin(blendPosition * Math.PI) * 0.16;
+        return surfaceHeight(x, cameraZ + travel) * (1 - blend) + ripple;
+      };
+
+      const project = (x, z) => {
+        const focalLength = Math.min(width, height) * 1.05;
+        const distance = z + cameraDistance;
+        const scale = focalLength / distance;
+        const elevation = surfaceElevation(x, z);
+        return [
+          width / 2 + x * scale,
+          height * 0.3 + height * 1.65 / distance - elevation * scale * 0.62
+        ];
+      };
+
+      const drawLine = (points) => {
+        context.beginPath();
+        points.forEach(([x, z], index) => {
+          const [screenX, screenY] = project(x, z);
+          if (index === 0) context.moveTo(screenX, screenY);
+          else context.lineTo(screenX, screenY);
+        });
+        context.stroke();
+      };
+
+      const drawTile = (column, near, far, opacity) => {
+        const start = column * tileSize;
+        const end = start + tileSize;
+        context.beginPath();
+        const corners = [
+          project(start, near),
+          project(end, near),
+          project(end, far),
+          project(start, far)
+        ];
+        corners.forEach(([x, y], index) => {
+          if (index === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        });
+        context.closePath();
+        context.fillStyle = 'rgba(160, 165, 172, ' + opacity + ')';
+        context.fill();
+      };
+
+      const draw = () => {
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        const background = context.createLinearGradient(0, 0, 0, height);
+        background.addColorStop(0, '#050607');
+        background.addColorStop(0.48, '#090a0c');
+        background.addColorStop(1, '#050607');
+        context.fillStyle = background;
+        context.fillRect(0, 0, width, height);
+
+        const horizon = height * 0.3;
+        const ambientLight = context.createRadialGradient(width * 0.32, horizon * 0.65, 0, width * 0.32, horizon * 0.65, Math.max(width, height) * 0.85);
+        ambientLight.addColorStop(0, 'rgba(205, 209, 214, 0.04)');
+        ambientLight.addColorStop(1, 'rgba(205, 209, 214, 0)');
+        context.fillStyle = ambientLight;
+        context.fillRect(0, 0, width, height);
+
+        for (let depth = 0; depth < depthCount; depth++) {
+          const near = -0.7 + depth * tileSize - travel;
+          const far = near + tileSize;
+          if (near + cameraDistance < 0.45) continue;
+          const fade = Math.exp(-Math.max(0, near) * 0.11);
+          const focalLength = Math.min(width, height) * 1.05;
+          const extent = (width * 0.5 + tileSize * 2) * (far + cameraDistance) / focalLength;
+          const firstColumn = Math.floor(-extent / tileSize);
+          const lastColumn = Math.ceil(extent / tileSize);
+
+          for (let column = firstColumn; column < lastColumn; column++) {
+            const centerX = (column + 0.5) * tileSize;
+            const elevation = surfaceElevation(centerX, (near + far) * 0.5);
+            const shade = 0.026 + Math.max(0, elevation) * 0.055
+              + (Math.abs(depth + column) % 2 === 0 ? 0.009 : 0);
+            drawTile(column, near, far, shade * fade);
+          }
+
+          context.strokeStyle = 'rgba(178, 183, 190, ' + (0.2 * fade) + ')';
+          context.lineWidth = 0.75;
+          drawLine([[-extent, near], [extent, near]]);
+          for (let column = firstColumn; column <= lastColumn; column++) {
+            const x = column * tileSize;
+            drawLine([[x, near], [x, far]]);
+          }
+        }
+      };
+
+      const resize = () => {
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        draw();
+      };
+
+      const animate = (timestamp) => {
+        if (lastFrame) {
+          const delta = Math.min(timestamp - lastFrame, 50);
+          travel = (travel + delta * 0.00034776) % terrainPeriod;
+          elapsed += delta / 1000;
+        }
+        lastFrame = timestamp;
+        draw();
+        animationFrame = window.requestAnimationFrame(animate);
+      };
+
+      const stop = () => {
+        if (animationFrame) window.cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+        lastFrame = 0;
+      };
+
+      const start = () => {
+        if (motionPreference.matches || document.hidden || animationFrame) {
+          draw();
+          return;
+        }
+        animationFrame = window.requestAnimationFrame(animate);
+      };
+
+      window.addEventListener('resize', resize, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop();
+        else start();
+      });
+      const handleMotionChange = () => {
+        stop();
+        start();
+      };
+      if (motionPreference.addEventListener) motionPreference.addEventListener('change', handleMotionChange);
+      else motionPreference.addListener(handleMotionChange);
+
+      resize();
+      start();
+    })();
+  </script>
   <script>
     let cooldownTimer = 0;
     let currentEmail = '';
