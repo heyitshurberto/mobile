@@ -1593,9 +1593,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             html.android .company-disclosures {
                 display: block !important;
-                margin: 4px 0 !important;
-                padding: 6px !important;
-                font: 10px/1.4 monospace !important;
+                margin: 2px 0 !important;
+                padding: 2px !important;
+                font: 8px/1.2 monospace !important;
             }
 
             html.android .company-disclosure {
@@ -7956,7 +7956,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     title: 'Ledger Overview',
                     value: `${totalTrades}`,
                     label: 'alerts recorded',
-                    summary: `${totalLongTrades} Long · ${totalShortTrades} Short · ${unchangedTrades} Draws · Average peak return: ${parseFloat(avgPerformance) >= 0 ? '+' : ''}${avgPerformance}%.`,
+                    summary: `${totalLongTrades} Long · ${totalShortTrades} Short · Average peak return: ${parseFloat(avgPerformance) >= 0 ? '+' : ''}${avgPerformance}%.`,
                     groups: [{ title: 'Highest peak moves', trades: tradeDetails, usePeakReturn: true }]
                 },
                 winRate: {

@@ -80,5 +80,171 @@
       "verdict": "PENDING",
       "last_trained": null
     }
+  },
+  {
+    "ticker": "TARA",
+    "title": "8-K - Protara Therapeutics, Inc. (0001359931) (Filer)",
+    "companyName": "Protara Therapeutics, Inc.",
+    "filerName": null,
+    "price": 2.16,
+    "fav": "20.65",
+    "volume": 2266230,
+    "averageVolume": 1307325,
+    "float": 27002473,
+    "sharesOutstanding": 61570351,
+    "soRatio": "43.86%",
+    "marketCap": 132991968,
+    "isShort": true,
+    "ftd": "N/A",
+    "intent": "Related-Party Transaction, Accounting Restatement, Regulatory Breach",
+    "incorporated": "Unknown",
+    "located": "New York",
+    "filingDate": "2026-12-18T16:15:16-05:00",
+    "signals": {
+      "Related-Party Transaction": [
+        "Controlled By"
+      ],
+      "Accounting Restatement": [
+        "Material Weakness"
+      ],
+      "Regulatory Breach": [
+        "Warning Letter"
+      ]
+    },
+    "bonusSignals": {},
+    "financialRatioSignals": {},
+    "formType": [
+      "8-K",
+      "S-3",
+      "EX-1.1",
+      "Item 1.01",
+      "Item 9.01"
+    ],
+    "cik": "1359931",
+    "skipReason": "",
+    "alertType": null,
+    "predatoryFinancing": null,
+    "sector": "Biotechnology",
+    "hasTuesdayBonus": false,
+    "custodianVerified": true,
+    "custodianName": "New York (via Unknown)",
+    "filingTimeBonus": 1.2,
+    "direction": "SHORT",
+    "recordedAt": "2026-12-18T21:17:13.468Z",
+    "recordId": "TARA-1797628633468",
+    "expiresAt": "2026-12-23T21:17:13.468Z",
+    "highest5Day": 2.16,
+    "highest5DayPercent": 0,
+    "lowest5Day": 2.16,
+    "lowest5DayPercent": 0,
+    "priceAfter1m": null,
+    "percentAfter1m": null,
+    "priceAfter5m": null,
+    "percentAfter5m": null,
+    "priceAfter30m": null,
+    "percentAfter30m": null,
+    "priceAfter1h": null,
+    "percentAfter1h": null,
+    "priceAfter6h": null,
+    "percentAfter6h": null,
+    "priceAfter1d": null,
+    "percentAfter1d": null,
+    "priceAfter3d": null,
+    "percentAfter3d": null,
+    "ai_analysis": {
+      "win_rate": null,
+      "avg_move": null,
+      "confidence": null,
+      "matches": [],
+      "outliers": [],
+      "verdict": "PENDING",
+      "last_trained": null
+    }
+  },
+  {
+    "ticker": "PRLD",
+    "title": "8-K - Prelude Therapeutics Inc (0001678660) (Filer)",
+    "companyName": "Prelude Therapeutics Inc",
+    "filerName": null,
+    "price": 4.8,
+    "fav": "14.24",
+    "volume": 1861648,
+    "averageVolume": 438969,
+    "float": 6250000,
+    "sharesOutstanding": 65342531,
+    "soRatio": "9.56%",
+    "marketCap": 384339200,
+    "isShort": true,
+    "ftd": 17541,
+    "intent": "Commercial Inflection, Related-Party Transaction, Accounting Restatement, Regulatory Breach",
+    "incorporated": "Wilmington, Delaware",
+    "located": "Wilmington, Delaware",
+    "filingDate": "2026-12-18T17:17:26-05:00",
+    "signals": {
+      "Commercial Inflection": [
+        "Cash Runway"
+      ],
+      "Related-Party Transaction": [
+        "Controlled By"
+      ],
+      "Accounting Restatement": [
+        "Material Weakness"
+      ],
+      "Regulatory Breach": [
+        "Warning Letter"
+      ]
+    },
+    "bonusSignals": {},
+    "financialRatioSignals": {},
+    "formType": [
+      "8-K",
+      "S-1",
+      "S-3",
+      "S-8",
+      "EX-1.1",
+      "Item 1.01",
+      "Item 8.01",
+      "Item 9.01"
+    ],
+    "cik": "1678660",
+    "skipReason": "",
+    "alertType": null,
+    "predatoryFinancing": null,
+    "sector": "Biotechnology",
+    "hasTuesdayBonus": false,
+    "custodianVerified": false,
+    "custodianName": null,
+    "filingTimeBonus": 1.15,
+    "direction": "SHORT",
+    "recordedAt": "2026-12-18T22:18:29.348Z",
+    "recordId": "PRLD-1797632309348",
+    "expiresAt": "2026-12-23T22:18:29.348Z",
+    "highest5Day": 4.8,
+    "highest5DayPercent": 0,
+    "lowest5Day": 4.8,
+    "lowest5DayPercent": 0,
+    "priceAfter1m": null,
+    "percentAfter1m": null,
+    "priceAfter5m": null,
+    "percentAfter5m": null,
+    "priceAfter30m": null,
+    "percentAfter30m": null,
+    "priceAfter1h": null,
+    "percentAfter1h": null,
+    "priceAfter6h": null,
+    "percentAfter6h": null,
+    "priceAfter1d": null,
+    "percentAfter1d": null,
+    "priceAfter3d": null,
+    "percentAfter3d": null,
+    "ai_analysis": {
+      "win_rate": null,
+      "avg_move": null,
+      "confidence": null,
+      "matches": [],
+      "outliers": [],
+      "verdict": "PENDING",
+      "last_trained": null
+    }
   }
 ]
