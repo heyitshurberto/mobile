@@ -5860,22 +5860,6 @@ const renderLoginPage = () => `
     </div>
     <div style="position: absolute; top: 15px; right: 15px; display: flex; gap: 12px; align-items: center;">
       <button id="requestAccessBtn" onclick="document.getElementById('requestAccessModal').classList.add('show')" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 8px 18px; background: linear-gradient(180deg, #888888 0%, #666666 100%); color: white; border-radius: 6px; font-size: 12px; font-weight: 500; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; letter-spacing: 0.3px; transition: all 0.3s ease; cursor: pointer; border: 1px solid #c0c0c0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); white-space: nowrap;">Request Access</button>
-      <button id="themeToggle" onclick="toggleTheme()" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 50px; padding: 0; background: transparent; border: none; outline: none; cursor: pointer; transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.10)'" onmouseout="this.style.transform='scale(1)'">
-        <svg id="sunIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-          <circle cx="12" cy="12" r="5"></circle>
-          <line x1="12" y1="1" x2="12" y2="3"></line>
-          <line x1="12" y1="21" x2="12" y2="23"></line>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-          <line x1="1" y1="12" x2="3" y2="12"></line>
-          <line x1="21" y1="12" x2="23" y2="12"></line>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-        </svg>
-        <svg id="moonIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-      </button>
     </div>
     <div style="display: flex; justify-content: center; margin-bottom: 10px; margin-top: 15px;">
       <img id="landingPageLogo" src="/docs/logo.jpeg" alt="Pleromic Capital" style="height: 41px; width: auto; object-fit: contain; opacity: 0.8; margin-right: -9px;">
@@ -6128,11 +6112,15 @@ const renderLoginPage = () => `
       
       if (body.classList.contains('dark-mode')) {
         localStorage.setItem('theme', 'dark');
-        sunIcon.style.display = 'block';
-        sunIcon.style.stroke = '#fff';
-        moonIcon.style.display = 'none';
-        moonIcon.style.stroke = '#fff';
-        themeToggle.style.color = '#fff';
+        if (sunIcon) {
+          sunIcon.style.display = 'block';
+          sunIcon.style.stroke = '#fff';
+        }
+        if (moonIcon) {
+          moonIcon.style.display = 'none';
+          moonIcon.style.stroke = '#fff';
+        }
+        if (themeToggle) themeToggle.style.color = '#fff';
         if (mainTitle) mainTitle.style.color = '#e0e0e0';
         if (mainSubtitle) mainSubtitle.style.color = '#b0b0b0';
         if (requestAccessBtn) {
@@ -6160,11 +6148,15 @@ const renderLoginPage = () => `
         });
       } else {
         localStorage.setItem('theme', 'light');
-        sunIcon.style.display = 'none';
-        sunIcon.style.stroke = '#333';
-        moonIcon.style.display = 'block';
-        moonIcon.style.stroke = '#333';
-        themeToggle.style.color = '#333';
+        if (sunIcon) {
+          sunIcon.style.display = 'none';
+          sunIcon.style.stroke = '#333';
+        }
+        if (moonIcon) {
+          moonIcon.style.display = 'block';
+          moonIcon.style.stroke = '#333';
+        }
+        if (themeToggle) themeToggle.style.color = '#333';
         if (mainTitle) mainTitle.style.color = '#3a3a3a';
         if (mainSubtitle) mainSubtitle.style.color = '#666';
         if (requestAccessBtn) {
@@ -6213,11 +6205,15 @@ const renderLoginPage = () => `
       
       if (theme === 'dark') {
         body.classList.add('dark-mode');
-        sunIcon.style.display = 'block';
-        sunIcon.style.stroke = '#fff';
-        moonIcon.style.display = 'none';
-        moonIcon.style.stroke = '#fff';
-        themeToggle.style.color = '#fff';
+        if (sunIcon) {
+          sunIcon.style.display = 'block';
+          sunIcon.style.stroke = '#fff';
+        }
+        if (moonIcon) {
+          moonIcon.style.display = 'none';
+          moonIcon.style.stroke = '#fff';
+        }
+        if (themeToggle) themeToggle.style.color = '#fff';
         if (mainTitle) mainTitle.style.color = '#e0e0e0';
         if (mainSubtitle) mainSubtitle.style.color = '#b0b0b0';
         if (requestAccessBtn) {
@@ -6245,11 +6241,15 @@ const renderLoginPage = () => `
         });
       } else {
         body.classList.remove('dark-mode');
-        sunIcon.style.display = 'none';
-        sunIcon.style.stroke = '#333';
-        moonIcon.style.display = 'block';
-        moonIcon.style.stroke = '#333';
-        themeToggle.style.color = '#333';
+        if (sunIcon) {
+          sunIcon.style.display = 'none';
+          sunIcon.style.stroke = '#333';
+        }
+        if (moonIcon) {
+          moonIcon.style.display = 'block';
+          moonIcon.style.stroke = '#333';
+        }
+        if (themeToggle) themeToggle.style.color = '#333';
         if (mainTitle) mainTitle.style.color = '#3a3a3a';
         if (mainSubtitle) mainSubtitle.style.color = '#666';
         if (requestAccessBtn) {
