@@ -5743,6 +5743,83 @@ const renderLoginPage = () => `
         outline: none;
     }
 
+    @media (max-width: 600px) {
+      .login-background::after {
+        background:
+          radial-gradient(ellipse at 50% 46%, transparent 24%, rgba(5, 6, 7, 0.04) 78%, rgba(5, 6, 7, 0.24) 100%),
+          linear-gradient(to bottom, transparent 55%, rgba(5, 6, 7, 0.08));
+      }
+
+      .container {
+        width: min(100%, 360px) !important;
+        max-width: 360px !important;
+        max-height: 82vh;
+        max-height: 82dvh;
+        margin-top: 0 !important;
+        padding: 6px 16px 18px;
+      }
+
+      #landingPageLogo {
+        height: 34px !important;
+      }
+
+      #mainTitle {
+        font-size: 22px !important;
+        margin-bottom: 0 !important;
+      }
+
+      #mainSubtitle {
+        margin-bottom: 3px !important;
+        font-size: 10px !important;
+      }
+
+      #emailSection input {
+        padding: 8px 10px;
+        margin-bottom: 8px !important;
+        font-size: 12px;
+      }
+
+      #emailSection .legal {
+        font-size: 9px;
+        margin-top: 8px;
+      }
+
+      #requestAccessModal > div,
+      #statsHistoryModal > div {
+        width: calc(100% - 32px) !important;
+        max-width: 380px;
+        max-height: 86vh !important;
+        max-height: 86dvh !important;
+        overflow-y: auto;
+        padding: 16px;
+      }
+
+      #requestAccessModal > div {
+        padding: 16px !important;
+        max-width: 380px !important;
+      }
+
+      #requestAccessModal textarea {
+        min-height: 72px !important;
+      }
+
+      #statsHistoryList {
+        max-height: 42vh !important;
+        max-height: 42dvh !important;
+      }
+
+      .custom-confirm-box {
+        width: min(300px, calc(100vw - 40px));
+        padding: 16px 18px;
+        font-size: 13px;
+      }
+
+      .custom-confirm-buttons {
+        gap: 8px;
+        margin-top: 12px;
+      }
+    }
+
     /* Adjust zoom on Apple devices for login page */
     @media (min-width: 769px) and (max-width: 1023px) and (-webkit-min-device-pixel-ratio: 1) {
       body { 
@@ -5890,13 +5967,16 @@ const renderLoginPage = () => `
       };
 
       const project = (x, z) => {
-        const focalLength = Math.min(width, height) * 1.05;
+        const mobile = width <= 600;
+        const focalLength = Math.min(width, height) * (mobile ? 1.2 : 1.05);
         const distance = z + cameraDistance;
         const scale = focalLength / distance;
         const elevation = surfaceElevation(x, z);
         return [
           width / 2 + x * scale,
-          height * 0.3 + height * 1.65 / distance - elevation * scale * 0.62
+          height * (mobile ? 0.24 : 0.3)
+            + height * (mobile ? 1.8 : 1.65) / distance
+            - elevation * scale * (mobile ? 0.74 : 0.62)
         ];
       };
 
@@ -5938,9 +6018,11 @@ const renderLoginPage = () => `
         context.fillStyle = background;
         context.fillRect(0, 0, width, height);
 
-        const horizon = height * 0.3;
+        const mobile = width <= 600;
+        const focalLength = Math.min(width, height) * (mobile ? 1.2 : 1.05);
+        const horizon = height * (mobile ? 0.24 : 0.3);
         const ambientLight = context.createRadialGradient(width * 0.32, horizon * 0.65, 0, width * 0.32, horizon * 0.65, Math.max(width, height) * 0.85);
-        ambientLight.addColorStop(0, 'rgba(205, 209, 214, 0.04)');
+        ambientLight.addColorStop(0, mobile ? 'rgba(205, 209, 214, 0.055)' : 'rgba(205, 209, 214, 0.04)');
         ambientLight.addColorStop(1, 'rgba(205, 209, 214, 0)');
         context.fillStyle = ambientLight;
         context.fillRect(0, 0, width, height);
@@ -5950,7 +6032,6 @@ const renderLoginPage = () => `
           const far = near + tileSize;
           if (near + cameraDistance < 0.45) continue;
           const fade = Math.exp(-Math.max(0, near) * 0.11);
-          const focalLength = Math.min(width, height) * 1.05;
           const extent = (width * 0.5 + tileSize * 2) * (far + cameraDistance) / focalLength;
           const firstColumn = Math.floor(-extent / tileSize);
           const lastColumn = Math.ceil(extent / tileSize);
@@ -5958,13 +6039,13 @@ const renderLoginPage = () => `
           for (let column = firstColumn; column < lastColumn; column++) {
             const centerX = (column + 0.5) * tileSize;
             const elevation = surfaceElevation(centerX, (near + far) * 0.5);
-            const shade = 0.026 + Math.max(0, elevation) * 0.055
-              + (Math.abs(depth + column) % 2 === 0 ? 0.009 : 0);
-            drawTile(column, near, far, shade * fade);
+            const shade = (0.026 + Math.max(0, elevation) * 0.055
+              + (Math.abs(depth + column) % 2 === 0 ? 0.009 : 0));
+            drawTile(column, near, far, shade * fade * (mobile ? 1.7 : 1));
           }
 
-          context.strokeStyle = 'rgba(178, 183, 190, ' + (0.2 * fade) + ')';
-          context.lineWidth = 0.75;
+          context.strokeStyle = 'rgba(178, 183, 190, ' + ((mobile ? 0.3 : 0.2) * fade) + ')';
+          context.lineWidth = mobile ? 0.9 : 0.75;
           drawLine([[-extent, near], [extent, near]]);
           for (let column = firstColumn; column <= lastColumn; column++) {
             const x = column * tileSize;
