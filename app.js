@@ -6651,7 +6651,7 @@ const renderLoginPage = () => `
             let filingDateTime = 'N/A';
             if (trade.recordedAt) {
               const date = new Date(trade.recordedAt);
-              const dateStr = date.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
+              const dateStr = date.toLocaleDateString('en-GB', { timeZone: 'America/New_York', day: '2-digit', month: '2-digit', year: 'numeric' });
               const timeStr = date.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: true, hour: '2-digit', minute: '2-digit' });
               filingDateTime = dateStr + ' ' + timeStr + ' ET';
             }
@@ -8196,9 +8196,9 @@ async function sendPersonalFilingUpdate(alert, filing) {
   const filedDate = new Date(filing.filedAt || '');
   const hasFiledDate = Number.isFinite(filedDate.getTime());
   const filedAt = hasFiledDate
-    ? new Intl.DateTimeFormat('en-US', {
-      month: 'long',
-      day: 'numeric',
+    ? new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
       year: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
@@ -10571,7 +10571,7 @@ if (process.stdin.isTTY) {
           processedHashes.set(hash, Date.now());
           
           const filingTime = new Date(filing.updated);
-          const filingDate = filingTime.toLocaleString('en-US', { timeZone: 'America/New_York' });
+          const filingDate = filingTime.toLocaleString('en-GB', { timeZone: 'America/New_York', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
           const text = await Promise.race([
             getFilingText(filing.txtLink),
             new Promise((_, reject) => setTimeout(() => reject(new Error('Filing text fetch timeout')), CONFIG.SEC_FETCH_TIMEOUT * 3))

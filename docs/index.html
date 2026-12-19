@@ -4215,6 +4215,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Utility functions for alerts
+        function formatUKDate(date, timeZone, includeFullYear = false) {
+            if (!(date instanceof Date) || Number.isNaN(date.getTime())) return 'N/A';
+
+            const options = {
+                day: '2-digit',
+                month: '2-digit',
+                year: includeFullYear ? 'numeric' : '2-digit'
+            };
+            if (timeZone) options.timeZone = timeZone;
+
+            const parts = new Intl.DateTimeFormat('en-GB', options).formatToParts(date);
+            const value = {};
+            for (const part of parts) {
+                if (part.type === 'day' || part.type === 'month' || part.type === 'year') {
+                    value[part.type] = part.value;
+                }
+            }
+            return `${value.day}/${value.month}/${value.year}`;
+        }
+
         function formatAlertAge(alertTime) {
             if (!alertTime) return 'Unknown';
             const now = new Date();
@@ -4431,7 +4451,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         item.className = 'notification-item';
                         item.style.cursor = 'pointer';
                         const date = new Date(alert.recordedAt || alert.timestamp || alert.date || new Date().toISOString());
-                        const dateStr = date.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' });
+                        const dateStr = formatUKDate(date, 'America/New_York');
                         const timeStr = date.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit' });
                         const marketCapStr = alert.marketCap && alert.marketCap !== 'N/A' ? '$' + parseFloat(alert.marketCap).toLocaleString() : 'N/A';
                         const ftdStr = alert.ftd !== false && alert.ftd !== null && alert.ftd !== undefined && alert.ftd !== 'False'
@@ -4593,7 +4613,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         item.className = 'notification-item';
                         item.style.cursor = 'pointer';
                         const date = new Date(stock.recordedAt);
-                        const dateStr = date.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' });
+                        const dateStr = formatUKDate(date, 'America/New_York');
                         const timeStr = date.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit' });
                         
                         const saLink = `https://www.stockanalysis.com/stocks/${stock.ticker.toLowerCase()}/`;
@@ -4618,7 +4638,7 @@ document.addEventListener('DOMContentLoaded', function() {
                           const now = new Date();
                           const expiry = new Date(stock.expiresAt);
                           const msRemaining = expiry - now;
-                          const expiryDate = expiry.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
+                          const expiryDate = formatUKDate(expiry);
                           const expiryTime = expiry.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
                           if (msRemaining > 0) {
                             daysLeft = Math.floor(msRemaining / (1000 * 60 * 60 * 24));
@@ -4756,7 +4776,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 const msgDate = new Date(msg.timestamp);
                 const timeStr = msgDate.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
-                const dateStr = msgDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const dateStr = formatUKDate(msgDate, null, true);
                 
                 item.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: start;">
@@ -4930,7 +4950,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const item = document.createElement('div');
             item.className = 'notification-item';
             const now = new Date();
-            const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const dateStr = formatUKDate(now, null, true);
             const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
             item.innerHTML = `
                 <div class="notification-content">
@@ -5317,7 +5337,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="popup-section">
                                 <h4 style="font-size: 10px; font-style: normal; font-weight: bold;">Alert Details</h4>
                                 <pre style="margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05); word-wrap: break-word; white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; max-width: 100%;"><span style="opacity: 0.7;">Alert:</span> ${alertAge}
-<span style="opacity: 0.7;">Date:</span> ${alert.alertTime ? new Date(alert.alertTime).toLocaleString('en-US', { timeZone: 'America/New_York' }) + ' ET' : 'N/A'}
+<span style="opacity: 0.7;">Date:</span> ${alert.alertTime ? (() => { const alertDate = new Date(alert.alertTime); return formatUKDate(alertDate, 'America/New_York') + ' ' + alertDate.toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' ET'; })() : 'N/A'}
 <span style="opacity: 0.7;">Inc:</span> ${alert.incorporated || 'N/A'}
 <span style="opacity: 0.7;">Ops:</span> ${alert.located || 'N/A'}
 <span style="opacity: 0.7;">Sector:</span> ${alert.sector || 'N/A'}</pre>
@@ -6421,7 +6441,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                         (this.isDarkMode() ?
                             ((!alert.isShort && alert.priceChange > 0) || (alert.isShort && alert.priceChange < 0) ? '#ffffff' : '#cccccc') :
                             '#fffffffd') :
-                        (this.isDarkMode() ? '#cccccc' : '#333333')                    }">Date: ${alert.alertTime.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' })} ${alert.alertTime.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} ET | Updated: ${alert.lastUpdated.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' })} ${alert.lastUpdated.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} ET</div>
+                        (this.isDarkMode() ? '#cccccc' : '#333333')                    }">Date: ${formatUKDate(alert.alertTime, 'America/New_York')} ${alert.alertTime.toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} ET | Updated: ${formatUKDate(alert.lastUpdated, 'America/New_York')} ${alert.lastUpdated.toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} ET</div>
                     ${alert.triggered || this.milestones.get(alert.ticker) ? `
                     <div class="alerts-container">
                         ${(alert.milestoneEvents && alert.milestoneEvents.length > 0) ? alert.milestoneEvents.map(event => {
@@ -6573,14 +6593,13 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                         : '';
                     const filedAtDate = new Date(filing.filedAt || '');
                     const filedAt = Number.isFinite(filedAtDate.getTime())
-                        ? filedAtDate.toLocaleString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit',
-                            timeZone: 'America/New_York'
-                        })
+                        ? formatUKDate(filedAtDate, 'America/New_York', true) + ' ' +
+                          filedAtDate.toLocaleTimeString('en-GB', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              hour12: false,
+                              timeZone: 'America/New_York'
+                          })
                         : 'Date unavailable';
                     return `
                         <section class="filing-update-entry" style="border-left:3px solid ${polarityColor};">
@@ -7763,7 +7782,6 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     totalReturn += peakPercent;
                     
                     const recordDate = new Date(stock.recordedAt);
-                    const marketDateOptions = { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' };
                     const marketTimeOptions = { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false };
                     const now = new Date();
                     const duration = Math.floor((now - recordDate) / (1000 * 60 * 60 * 24));
@@ -7776,7 +7794,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'SHORT',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
+                                date: formatUKDate(recordDate, 'America/New_York') + ' ' + recordDate.toLocaleTimeString('en-GB', marketTimeOptions)
                             };
                         }
                         if (worstPercent < worstShortTrade.percent) {
@@ -7785,7 +7803,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'SHORT',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
+                                date: formatUKDate(recordDate, 'America/New_York') + ' ' + recordDate.toLocaleTimeString('en-GB', marketTimeOptions)
                             };
                         }
                     } else {
@@ -7795,7 +7813,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'LONG',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
+                                date: formatUKDate(recordDate, 'America/New_York') + ' ' + recordDate.toLocaleTimeString('en-GB', marketTimeOptions)
                             };
                         }
                         if (worstPercent < worstLongTrade.percent) {
@@ -7804,7 +7822,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'LONG',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
+                                date: formatUKDate(recordDate, 'America/New_York') + ' ' + recordDate.toLocaleTimeString('en-GB', marketTimeOptions)
                             };
                         }
                     }
@@ -7820,16 +7838,16 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                         worstReturn: worstPercent,
                         bestPrice: bestPrice,
                         worstPrice: worstPrice,
-                        date: recordDate.toLocaleDateString('en-US', marketDateOptions),
-                        time: recordDate.toLocaleTimeString('en-US', marketTimeOptions),
+                        date: formatUKDate(recordDate, 'America/New_York'),
+                        time: recordDate.toLocaleTimeString('en-GB', marketTimeOptions),
                         duration: duration === 0 ? 'Today' : duration === 1 ? 'Yesterday' : `${duration}d ago`,
                         float: stock.float || 'N/A',
                         sector: stock.sector || 'N/A',
                         companyName: stock.companyName || 'N/A',
                         sharesOutstanding: stock.sharesOutstanding || 'N/A',
                         marketCap: stock.marketCap || 'N/A',
-                        peakDate: stock.peakDate ? new Date(stock.peakDate).toLocaleDateString('en-US', marketDateOptions) : '',
-                        peakDateLabel: stock.peakDate ? new Date(stock.peakDate).toLocaleDateString('en-US', marketDateOptions) : 'Peak date unavailable'
+                        peakDate: stock.peakDate ? formatUKDate(new Date(stock.peakDate), 'America/New_York') : '',
+                        peakDateLabel: stock.peakDate ? formatUKDate(new Date(stock.peakDate), 'America/New_York') : 'Peak date unavailable'
                     });
                 }
             });
