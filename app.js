@@ -4673,6 +4673,7 @@ const renderLoginPage = () => `
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login Portal</title>
   <link rel="icon" type="image/jpeg" href="/docs/logo.jpeg">
+  <link rel="preload" as="image" href="/docs/logo.jpeg" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Crafty+Girls&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Gaegu&display=swap" rel="stylesheet">
@@ -5076,10 +5077,10 @@ const renderLoginPage = () => `
       background: #333;
     }
     body.dark-mode h1 {
-      color: #e0e0e0;
+      color: #e0e0e0 !important;
     }
     body.dark-mode .subtitle {
-      color: #b0b0b0;
+      color: #b0b0b0 !important;
     }
     body.dark-mode .title-dark-mode {
       color: #e0e0e0;
@@ -5088,6 +5089,7 @@ const renderLoginPage = () => `
       transition: all 0.3s ease;
     }
     #requestAccessBtn:hover {
+      transform: none !important;
       background: linear-gradient(180deg, #9a9a9a 0%, #7d7d7d 100%) !important;
       border-color: #c8c8c8 !important;
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15) !important;
@@ -5099,9 +5101,13 @@ const renderLoginPage = () => `
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     }
     body.dark-mode #requestAccessBtn:hover {
+      transform: none !important;
       background: linear-gradient(180deg, #4d4d4d 0%, #3d3d3d 100%) !important;
       border-color: #666 !important;
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5) !important;
+    }
+    #requestAccessBtn:active {
+      transform: none !important;
     }
     body:not(.dark-mode) #requestAccessBtn {
       border-color: #c0c0c0 !important;
@@ -5849,7 +5855,7 @@ const renderLoginPage = () => `
     }
   </style>
 </head>
-<body>
+<body class="dark-mode">
   <div class="login-background" aria-hidden="true">
     <canvas id="loginTunnel"></canvas>
   </div>
@@ -5859,13 +5865,13 @@ const renderLoginPage = () => `
       <a href="#" onclick="customConfirm('Visit <b><i>@pleromics</i></b> on X?', 'https://x.com/pleromics'); return false;" style="text-decoration: none; display: inline-flex; align-items: center; padding: 4px 4px; border-radius: 4px; transition: opacity 0.2s; cursor: pointer;" onmouseover="this.style.opacity='0.6'" onmouseout="this.style.opacity='1'"><img src="/docs/twit.png" alt="X" style="height: 15px; width: 17px; filter: brightness(0) saturate(100%);" class="social-logo"></a>
     </div>
     <div style="position: absolute; top: 15px; right: 15px; display: flex; gap: 12px; align-items: center;">
-      <button id="requestAccessBtn" onclick="document.getElementById('requestAccessModal').classList.add('show')" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 8px 18px; background: linear-gradient(180deg, #888888 0%, #666666 100%); color: white; border-radius: 6px; font-size: 12px; font-weight: 500; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; letter-spacing: 0.3px; transition: all 0.3s ease; cursor: pointer; border: 1px solid #c0c0c0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); white-space: nowrap;">Request Access</button>
+      <button id="requestAccessBtn" onclick="document.getElementById('requestAccessModal').classList.add('show')" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 8px 18px; background: linear-gradient(180deg, #3a3a3a 0%, #2d2d2d 100%); color: #e0e0e0; border-radius: 6px; font-size: 12px; font-weight: 500; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; letter-spacing: 0.3px; transition: all 0.3s ease; cursor: pointer; border: 1px solid #555; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); white-space: nowrap;">Request Access</button>
     </div>
     <div style="display: flex; justify-content: center; margin-bottom: 10px; margin-top: 15px;">
-      <img id="landingPageLogo" src="/docs/logo.jpeg" alt="Pleromic Capital" style="height: 41px; width: auto; object-fit: contain; opacity: 0.8; margin-right: -9px;">
+      <img id="landingPageLogo" src="/docs/logo.jpeg" alt="Pleromic Capital" fetchpriority="high" decoding="sync" style="height: 41px; width: auto; object-fit: contain; opacity: 0.8; margin-right: -9px;">
     </div>
-    <h1 id="mainTitle" style="color: #3a3a3a; font-size: 28px; font-family: 'Playfair Display', serif; font-weight: 500; letter-spacing: 0.4px; margin-left: -16px; margin-top: 0px; margin-bottom: 2px; transition: color 0.3s ease;">Pleromic Capital</h1>
-    <p class="subtitle" id="mainSubtitle" style="margin-top: 2px; margin-bottom: 5px; opacity: 0.55; font-size: 12px; color: #666; transition: color 0.3s ease;">Secure Access Portal</p>
+    <h1 id="mainTitle" style="color: #e0e0e0; font-size: 28px; font-family: 'Playfair Display', serif; font-weight: 500; letter-spacing: 0.4px; margin-left: -16px; margin-top: 0px; margin-bottom: 2px; transition: color 0.3s ease;">Pleromic Capital</h1>
+    <p class="subtitle" id="mainSubtitle" style="margin-top: 2px; margin-bottom: 5px; opacity: 0.55; font-size: 12px; color: #b0b0b0; transition: color 0.3s ease;">Secure Access Portal</p>
     
     <div class="error" id="error"></div>
     <div class="success" id="success"></div>
@@ -6187,7 +6193,7 @@ const renderLoginPage = () => `
     
     // Load theme on page load
     window.addEventListener('load', function() {
-      const theme = localStorage.getItem('theme') || 'dark';
+      const theme = 'dark';
       const body = document.body;
       const sunIcon = document.getElementById('sunIcon');
       const moonIcon = document.getElementById('moonIcon');
