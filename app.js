@@ -6651,9 +6651,9 @@ const renderLoginPage = () => `
             let filingDateTime = 'N/A';
             if (trade.recordedAt) {
               const date = new Date(trade.recordedAt);
-              const dateStr = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-              const timeStr = date.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
-              filingDateTime = dateStr + ' ' + timeStr + ' UTC';
+              const dateStr = date.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
+              const timeStr = date.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: true, hour: '2-digit', minute: '2-digit' });
+              filingDateTime = dateStr + ' ' + timeStr + ' ET';
             }
             html += '<div class="notification-item">' +
             '<div class="title" style="font-weight: 400; font-size: 13px; color: ' + tickerColor + ';">$' + trade.ticker + ' / <i style="font-weight: 600;">' + direction + '</i></div>' +
@@ -7663,7 +7663,7 @@ const renderWaitingPage = (res, sessionId) => {
       font-size: 0.86rem;
       color: #ffffff74;
     }
-    .utc-time {
+    .eastern-time {
       margin-top: 6px;
       font-size: 0.726rem;
       color: #ffffff3b;
@@ -7739,7 +7739,7 @@ const renderWaitingPage = (res, sessionId) => {
     <p style="font-size: 0.8rem; color: #888; margin: 8px 0; font-style: italic;">This information is confidential and not financial advice. Do not redistribute or share with others.</p>
         
     <p style="font-size: 0.7rem; color: #666; margin: 20px 0 8px 0; font-style: italic;">If this session is taking longer than expected, contact the admin directly.</p>
-    <p class="utc-time" id="utc-time">--:--:-- UTC</p>
+    <p class="eastern-time" id="eastern-time">--:--:-- ET</p>
   </div>
   <script>
     (function() {
@@ -7788,18 +7788,24 @@ const renderWaitingPage = (res, sessionId) => {
         }
       }
 
-      function updateUtcClock() {
-        const el = document.getElementById('utc-time');
+      function updateEasternClock() {
+        const el = document.getElementById('eastern-time');
         if (!el) return;
         const now = new Date();
-        const time = now.toISOString().split('T')[1].split('.')[0];
-        el.textContent = time + ' UTC';
+        const time = now.toLocaleTimeString('en-US', {
+          timeZone: 'America/New_York',
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        el.textContent = time + ' ET';
       }
 
       checkStatus();
       setInterval(checkStatus, 2000);
-      updateUtcClock();
-      setInterval(updateUtcClock, 1000);
+      updateEasternClock();
+      setInterval(updateEasternClock, 1000);
     })();
   </script>
 </body>
@@ -8197,7 +8203,7 @@ async function sendPersonalFilingUpdate(alert, filing) {
       hour: 'numeric',
       minute: '2-digit',
       second: '2-digit',
-      timeZone: 'UTC',
+      timeZone: 'America/New_York',
       timeZoneName: 'short'
     }).format(filedDate)
     : 'Time unavailable';

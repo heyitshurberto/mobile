@@ -522,7 +522,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 "autosize": true,
                 "symbol": tvSymbol,
                 "interval": "60",
-                "timezone": "Etc/UTC",
+                "timezone": "America/New_York",
                 "theme": isDarkMode ? "dark" : "light",
                 "style": "1",
                 "locale": "en",
@@ -824,7 +824,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         "autosize": true,
                         "symbol": ticker,
                         "interval": "60",
-                        "timezone": "Etc/UTC",
+                        "timezone": "America/New_York",
                         "theme": isDarkMode ? "dark" : "light",
                         "style": "1",
                         "locale": "en",
@@ -4431,8 +4431,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         item.className = 'notification-item';
                         item.style.cursor = 'pointer';
                         const date = new Date(alert.recordedAt || alert.timestamp || alert.date || new Date().toISOString());
-                        const dateStr = date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
-                        const timeStr = date.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+                        const dateStr = date.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' });
+                        const timeStr = date.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit' });
                         const marketCapStr = alert.marketCap && alert.marketCap !== 'N/A' ? '$' + parseFloat(alert.marketCap).toLocaleString() : 'N/A';
                         const ftdStr = alert.ftd !== false && alert.ftd !== null && alert.ftd !== undefined && alert.ftd !== 'False'
                             ? (typeof alert.ftd === 'number' ? alert.ftd.toLocaleString() : alert.ftd)
@@ -4454,7 +4454,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <span style="text-decoration: underline;">
                                     $${alert.ticker} <span style="opacity: 0.7; font-weight: 400;">(${companyName})</span> <i style="font-weight: 700;">${direction}</i> @ $${alert.price}
                                 </span>
-                                <span style="font-size: 10px; opacity: 0.5; font-style: italic; font-weight: bold; white-space: nowrap;">Date: ${dateStr} ${timeStr} UTC</span>
+                                <span style="font-size: 10px; opacity: 0.5; font-style: italic; font-weight: bold; white-space: nowrap;">Date: ${dateStr} ${timeStr} ET</span>
                             </div>
                             <div style="font-size: 11px; opacity: 0.77; margin-bottom: 4px;">Sector: ${sectorText} | Market Cap: ${marketCapStr} | FTD: ${ftdStr} | F/AV: ${alert.fav}x</div>
                         `;
@@ -4593,8 +4593,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         item.className = 'notification-item';
                         item.style.cursor = 'pointer';
                         const date = new Date(stock.recordedAt);
-                        const dateStr = date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
-                        const timeStr = date.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+                        const dateStr = date.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' });
+                        const timeStr = date.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit' });
                         
                         const saLink = `https://www.stockanalysis.com/stocks/${stock.ticker.toLowerCase()}/`;
                         const direction = stock.isShort ? 'SHORT' : 'LONG';
@@ -4694,7 +4694,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         
                         item.innerHTML = `
                             <div style="margin-bottom: 5px; text-decoration: underline;"><b style="font-weight: 700;"></b> $${stock.ticker} <span style="opacity: 0.7; font-weight: 400;">(${companyName})</span> <b style="font-weight: 700; font-style: italic;">${direction}</b> @ $${stock.price}</div>
-                            <div style="font-size: 10.5px; opacity: 0.6; margin-bottom: 3px; font-weight: bold;">Date: ${dateStr} ${timeStr} UTC</div>
+                            <div style="font-size: 10.5px; opacity: 0.6; margin-bottom: 3px; font-weight: bold;">Date: ${dateStr} ${timeStr} ET</div>
                             <div style="font-size: 11px; opacity: 0.9; color: ${peakColor}; font-style: italic;">${peakDisplay}</div>
                         `;
                         
@@ -5317,7 +5317,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="popup-section">
                                 <h4 style="font-size: 10px; font-style: normal; font-weight: bold;">Alert Details</h4>
                                 <pre style="margin-top: 4px; padding: 6px; border-radius: 4px; font-size: 10px; line-height: 1.4; font-family: monospace; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05); word-wrap: break-word; white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; max-width: 100%;"><span style="opacity: 0.7;">Alert:</span> ${alertAge}
-<span style="opacity: 0.7;">Date:</span> ${alert.alertTime ? new Date(alert.alertTime).toLocaleDateString() + ' ' + new Date(alert.alertTime).toLocaleTimeString() : 'N/A'}
+<span style="opacity: 0.7;">Date:</span> ${alert.alertTime ? new Date(alert.alertTime).toLocaleString('en-US', { timeZone: 'America/New_York' }) + ' ET' : 'N/A'}
 <span style="opacity: 0.7;">Inc:</span> ${alert.incorporated || 'N/A'}
 <span style="opacity: 0.7;">Ops:</span> ${alert.located || 'N/A'}
 <span style="opacity: 0.7;">Sector:</span> ${alert.sector || 'N/A'}</pre>
@@ -6421,7 +6421,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                         (this.isDarkMode() ?
                             ((!alert.isShort && alert.priceChange > 0) || (alert.isShort && alert.priceChange < 0) ? '#ffffff' : '#cccccc') :
                             '#fffffffd') :
-                        (this.isDarkMode() ? '#cccccc' : '#333333')                    }">Date: ${alert.alertTime.toLocaleDateString('en-US', { timeZone: 'UTC', month: '2-digit', day: '2-digit', year: '2-digit' })} ${alert.alertTime.toLocaleTimeString('en-US', { timeZone: 'UTC', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} UTC | Updated: ${alert.lastUpdated.toLocaleDateString('en-US', { timeZone: 'UTC', month: '2-digit', day: '2-digit', year: '2-digit' })} ${alert.lastUpdated.toLocaleTimeString('en-US', { timeZone: 'UTC', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} UTC</div>
+                        (this.isDarkMode() ? '#cccccc' : '#333333')                    }">Date: ${alert.alertTime.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' })} ${alert.alertTime.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} ET | Updated: ${alert.lastUpdated.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' })} ${alert.lastUpdated.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })} ET</div>
                     ${alert.triggered || this.milestones.get(alert.ticker) ? `
                     <div class="alerts-container">
                         ${(alert.milestoneEvents && alert.milestoneEvents.length > 0) ? alert.milestoneEvents.map(event => {
@@ -6579,14 +6579,14 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                             year: 'numeric',
                             hour: 'numeric',
                             minute: '2-digit',
-                            timeZone: 'UTC'
+                            timeZone: 'America/New_York'
                         })
                         : 'Date unavailable';
                     return `
                         <section class="filing-update-entry" style="border-left:3px solid ${polarityColor};">
                             <div class="filing-update-entry-header">
                                 <span class="filing-update-form">${filing.form}</span>
-                                <time class="filing-update-date">${filedAt}${filedAt !== 'Date unavailable' ? '<span class="filing-update-timezone">UTC</span>' : ''}</time>
+                                <time class="filing-update-date">${filedAt}${filedAt !== 'Date unavailable' ? '<span class="filing-update-timezone">ET</span>' : ''}</time>
                             </div>
                             ${escapedItems ? `<div class="filing-update-items"><span class="filing-update-items-label">Forms:</span> ${escapedItems}</div>` : ''}
                             <ul class="filing-update-summary"><li style="margin: 4px 0;"><strong>Summary:</strong> ${escapedSummary}</li></ul>
@@ -7763,6 +7763,8 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                     totalReturn += peakPercent;
                     
                     const recordDate = new Date(stock.recordedAt);
+                    const marketDateOptions = { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit' };
+                    const marketTimeOptions = { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false };
                     const now = new Date();
                     const duration = Math.floor((now - recordDate) / (1000 * 60 * 60 * 24));
                     
@@ -7774,7 +7776,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'SHORT',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }) + ' ' + recordDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
                             };
                         }
                         if (worstPercent < worstShortTrade.percent) {
@@ -7783,7 +7785,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'SHORT',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }) + ' ' + recordDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
                             };
                         }
                     } else {
@@ -7793,7 +7795,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'LONG',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }) + ' ' + recordDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
                             };
                         }
                         if (worstPercent < worstLongTrade.percent) {
@@ -7802,7 +7804,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                 ticker: stock.ticker,
                                 type: 'LONG',
                                 companyName: stock.companyName || 'N/A',
-                                date: recordDate.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }) + ' ' + recordDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+                                date: recordDate.toLocaleDateString('en-US', marketDateOptions) + ' ' + recordDate.toLocaleTimeString('en-US', marketTimeOptions)
                             };
                         }
                     }
@@ -7818,16 +7820,16 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                         worstReturn: worstPercent,
                         bestPrice: bestPrice,
                         worstPrice: worstPrice,
-                        date: recordDate.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }),
-                        time: recordDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+                        date: recordDate.toLocaleDateString('en-US', marketDateOptions),
+                        time: recordDate.toLocaleTimeString('en-US', marketTimeOptions),
                         duration: duration === 0 ? 'Today' : duration === 1 ? 'Yesterday' : `${duration}d ago`,
                         float: stock.float || 'N/A',
                         sector: stock.sector || 'N/A',
                         companyName: stock.companyName || 'N/A',
                         sharesOutstanding: stock.sharesOutstanding || 'N/A',
                         marketCap: stock.marketCap || 'N/A',
-                        peakDate: stock.peakDate ? new Date(stock.peakDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }) : '',
-                        peakDateLabel: stock.peakDate ? new Date(stock.peakDate).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }) : 'Peak date unavailable'
+                        peakDate: stock.peakDate ? new Date(stock.peakDate).toLocaleDateString('en-US', marketDateOptions) : '',
+                        peakDateLabel: stock.peakDate ? new Date(stock.peakDate).toLocaleDateString('en-US', marketDateOptions) : 'Peak date unavailable'
                     });
                 }
             });
@@ -7937,7 +7939,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                             </div>
                             <span style="font-family: 'DejaVu Sans Light', 'DejaVu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 300; font-size: 10px; font-style: italic; color: ${isDark ? '#f0f0f0' : '#4d4d4d'};">$${trade.entryPrice.toFixed(2)} <span style="color: ${isDark ? '#f0f0f0' : '#4d4d4d'}; font-weight: 550;"> → $${trade.peakPrice.toFixed(2)}</span></span>
                         </div>
-                        <div style="position: absolute; bottom: 7px; left: 16px; font-size: 9px; opacity: 0.5; font-style: italic;">${trade.date} ${trade.time}</div>
+                        <div style="position: absolute; bottom: 7px; left: 16px; font-size: 9px; opacity: 0.5; font-style: italic;">${trade.date} ${trade.time} ET</div>
                     </div>
                 `;
             
@@ -8089,7 +8091,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                     <strong style="white-space:nowrap;padding:3px 6px;border-radius:6px;background:${isDark ? '#303030' : '#f0f1f2'};color:${resultColor};font-size:10px;">${result > 0 ? '+' : ''}${result.toFixed(2)}%</strong>
                                     <small style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 8px;opacity:.65;font-size:9px;">
                                         <span>$${trade.entryPrice.toFixed(2)} → $${popupTrade.peakPrice.toFixed(2)}</span>
-                                        <span>${trade.date} ${trade.time}</span>
+                                        <span>${trade.date} ${trade.time} ET</span>
                                     </small>
                                 </button>`;
                             }).join('') : '<div style="padding:10px;border-radius:8px;background:rgba(127,127,127,.08);font-size:11px;opacity:.65;">No alerts in this group.</div>'}
@@ -8292,7 +8294,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                     </div>
                                     <div style="color: #00dd00; font-size: 11px; text-align: right;">+${bestLongTrade.percent.toFixed(2)}%</div>
                                 </div>
-                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${bestLongTrade.date} UTC</div>
+                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${bestLongTrade.date} ET</div>
                             </div>
                             <div class="stat-card" style="cursor: pointer;" onclick="window.showTradeDetail(${JSON.stringify(bestShortTrade).replace(/"/g, '&quot;')})">
                                 <h3 style="margin-bottom: 8px; border-bottom: 1px solid #00dd00; padding-bottom: 6px; font-family: 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-style:italic;">Best Short</h3>
@@ -8303,7 +8305,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                     </div>
                                     <div style="color: #00dd00; font-size: 11px; text-align: right;">+${bestShortTrade.percent.toFixed(2)}%</div>
                                 </div>
-                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${bestShortTrade.date} UTC</div>
+                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${bestShortTrade.date} ET</div>
                             </div>
                             <div class="stat-card" style="cursor: pointer;" onclick="window.showTradeDetail(${JSON.stringify(worstLongTrade).replace(/"/g, '&quot;')})">
                                 <h3 style="margin-bottom: 8px; border-bottom: 1px solid #ff3333; padding-bottom: 6px; font-family: 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-style:italic;">Worst Long</h3>
@@ -8314,7 +8316,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                     </div>
                                     <div style="color: #ff3333; font-size: 11px; text-align: right;">${worstLongTrade.percent.toFixed(2)}%</div>
                                 </div>
-                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${worstLongTrade.date} UTC</div>
+                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${worstLongTrade.date} ET</div>
                             </div>
                             <div class="stat-card" style="cursor: pointer;" onclick="window.showTradeDetail(${JSON.stringify(worstShortTrade).replace(/"/g, '&quot;')})">
                                 <h3 style="margin-bottom: 8px; border-bottom: 1px solid #ff3333; padding-bottom: 6px; font-family: 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-style:italic;">Worst Short</h3>
@@ -8325,7 +8327,7 @@ ${alert.financialRatioSignals && alert.financialRatioSignals.signals && alert.fi
                                     </div>
                                     <div style="color: #ff3333; font-size: 11px; text-align: right;">${worstShortTrade.percent.toFixed(2)}%</div>
                                 </div>
-                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${worstShortTrade.date} UTC</div>
+                                <div style="font-size: 8px; opacity: 0.55; font-style: italic;">${worstShortTrade.date} ET</div>
                             </div>
                         </div>
 
