@@ -845,7 +845,7 @@ const SEMANTIC_KEYWORDS = {
   // Not: "Find bullish words" But: "Find what actions increase/decrease cash flow"
   // ═════════════════════════════════════════════════════════════════════════════
   
-  // 🟢 BUY PRESSURE: Real actions that create demand for shares
+  // BUY PRESSURE: Real actions that create demand for shares
   // ═════════════════════════════════════════════════════════════════════════════
   
   // FDA / Clinical = revenue becomes legal
@@ -881,7 +881,7 @@ const SEMANTIC_KEYWORDS = {
   'Clinical Milestone': ['Phase Advancement', 'Phase 3 Initiation', 'Enrollment Opened', 'Enrollment Initiated', 'NDA Filing', 'PMA Submission', 'Program Initiation', 'Dose Escalation', 'Cohort Complete'],
   
   // ═════════════════════════════════════════════════════════════════════════════
-  // 🔴 SELL PRESSURE: Creates supply OR destroys future cash flow
+  // SELL PRESSURE: Creates supply OR destroys future cash flow
   // ═════════════════════════════════════════════════════════════════════════════
   
   // Customer loss = revenue destroyed
@@ -911,7 +911,7 @@ const SEMANTIC_KEYWORDS = {
   'Accounting Restatement': ['Financial Restatement', 'Audit Non-Reliance', 'Material Weakness', 'Control Deficiency', 'Audit Adjustment', 'Non-Reliance On Previously Issued Financial Statements', 'Previously Issued Financial Statements', 'Substantial Doubt About Ability To Continue As A Going Concern', 'Going Concern Uncertainty'],
   
   // ═════════════════════════════════════════════════════════════════════════════
-  // 🟡 VALUE CHANGE: Changes company's future valuation
+  // VALUE CHANGE: Changes company's future valuation
   // ═════════════════════════════════════════════════════════════════════════════
   
   // Real M&A closing = company structure changes
