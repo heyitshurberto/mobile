@@ -5939,7 +5939,7 @@ const renderLoginPage = () => `
       let stars = [];
       let meteors = [];
       let meteorSeed = Math.floor(Math.random() * 2147483646) + 1;
-      let nextMeteorAt = 1.5 + Math.random() * 1.5;
+      let nextMeteorAt = 2.5 + Math.random() * 2;
 
       const randomMeteor = () => {
         meteorSeed = (meteorSeed * 16807) % 2147483647;
@@ -6086,7 +6086,7 @@ const renderLoginPage = () => `
 
         while (elapsed >= nextMeteorAt) {
           meteors.push(createMeteor(nextMeteorAt));
-          nextMeteorAt += 1.8 + randomMeteor() * 1.7;
+          nextMeteorAt += 2.5 + randomMeteor() * 2;
         }
         meteors = meteors.filter(meteor => elapsed - meteor.startTime < meteor.duration);
         for (const meteor of meteors) {
