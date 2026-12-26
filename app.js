@@ -371,7 +371,7 @@ const parseFilerName = (text) => {
     let name = match[1].trim().replace(/\s+/g, ' ');
     if (isValidName(name)) return name.substring(0, 150);
   }
-  
+  li
   // Pattern 3: Direct "APPLICANT:" label with name on next line
   match = text.match(/APPLICANT\s*[:\-]?\s*\n\s*([^\n]+?)(?:\n|$)/i);
   if (match && match[1]) {
@@ -5928,7 +5928,6 @@ const renderLoginPage = () => `
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       const tileSize = 0.82;
       const cameraDistance = 2.1;
-      const terrainPeriod = tileSize * 24;
       const depthCount = 80;
       let width = 0;
       let height = 0;
@@ -5937,12 +5936,71 @@ const renderLoginPage = () => `
       let elapsed = 0;
       let lastFrame = 0;
       let animationFrame = 0;
+      let stars = [];
+      let meteors = [];
+      let meteorSeed = Math.floor(Math.random() * 2147483646) + 1;
+      let nextMeteorAt = 1.5 + Math.random() * 1.5;
+
+      const randomMeteor = () => {
+        meteorSeed = (meteorSeed * 16807) % 2147483647;
+        return (meteorSeed - 1) / 2147483646;
+      };
+
+      const createMeteor = (startTime) => {
+        const direction = randomMeteor() < 0.5 ? -1 : 1;
+        const speed = 0.36 + randomMeteor() * 0.34;
+        const duration = 0.38 + randomMeteor() * 0.3;
+        const distance = speed * duration;
+        const horizontalSpan = distance * Math.min(width, height) / width;
+        const startX = direction > 0
+          ? 0.025 + randomMeteor() * (0.95 - horizontalSpan)
+          : 0.025 + horizontalSpan + randomMeteor() * (0.95 - horizontalSpan);
+        return {
+          startTime,
+          startX,
+          startY: 0.025 + randomMeteor() * 0.19,
+          direction,
+          distance,
+          duration,
+          slope: 0.16 + randomMeteor() * 0.58,
+          tailLength: 0.1 + randomMeteor() * 0.3,
+          opacity: 0.55 + randomMeteor() * 0.35,
+          lineWidth: 0.6 + randomMeteor() * 0.9,
+          sparkle: randomMeteor() < 0.22,
+          sparkleSize: 0.0015 + randomMeteor() * 0.002,
+          sparklePhase: randomMeteor() * Math.PI * 2
+        };
+      };
+
+      const createStars = () => {
+        let seed = 48271;
+        const random = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        const count = Math.min(150, Math.max(55, Math.round((width * height) / 14000)));
+        const horizon = height * (width <= 600 ? 0.24 : 0.3);
+        stars = Array.from({ length: count }, () => ({
+          x: random() * width,
+          y: random() * (horizon + height * 0.035),
+          radius: 0.35 + random() * 0.7,
+          opacity: 0.2 + random() * 0.38,
+          phase: random() * Math.PI * 2,
+          twinkle: 0.3 + random() * 0.55
+        }));
+      };
 
       const surfaceHeight = (x, z) => {
-        const angle = (2 * Math.PI * (z % terrainPeriod)) / terrainPeriod;
-        return 0.62 * Math.sin(angle + x * 0.16)
-          + 0.23 * Math.sin(angle * 2 - x * 0.24)
-          + 0.1 * Math.cos(angle * 3 + x * 0.11);
+        const warpedX = x
+          + Math.sin(z * 0.14 + x * 0.05) * 1.8
+          + Math.sin(z * 0.37 - x * 0.12) * 0.55;
+        const warpedZ = z
+          + Math.sin(x * 0.16 + z * 0.09) * 2.1
+          + Math.cos(x * 0.31 - z * 0.18) * 0.65;
+        return 1.35 * (0.48 * Math.sin(warpedZ * 0.19 + warpedX * 0.16)
+          + 0.26 * Math.sin(warpedZ * 0.39 - warpedX * 0.22)
+          + 0.12 * Math.cos(warpedZ * 0.74 + warpedX * 0.32)
+          + 0.16 * Math.sin(warpedZ * 0.11 - warpedX * 0.38));
       };
 
       const surfaceElevation = (x, cameraZ) => {
@@ -5953,7 +6011,7 @@ const renderLoginPage = () => `
         const blend = blendPosition * blendPosition * (3 - 2 * blendPosition);
         const ripple = Math.sin(blendPosition * Math.PI * 5 + elapsed * 1.15 + x * 0.32)
           * Math.sin(blendPosition * Math.PI) * 0.16;
-        return surfaceHeight(x, cameraZ + travel) * (1 - blend) + ripple;
+        return surfaceHeight(x, cameraZ + travel) * (1 - blend * 0.32) + ripple;
       };
 
       const project = (x, z) => {
@@ -6017,6 +6075,60 @@ const renderLoginPage = () => `
         context.fillStyle = ambientLight;
         context.fillRect(0, 0, width, height);
 
+        for (const star of stars) {
+          const shimmer = 1 - star.twinkle
+            + star.twinkle * (0.5 + 0.5 * Math.sin(elapsed * 0.8 + star.phase));
+          context.beginPath();
+          context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+          context.fillStyle = 'rgba(225, 230, 238, ' + (star.opacity * shimmer) + ')';
+          context.fill();
+        }
+
+        while (elapsed >= nextMeteorAt) {
+          meteors.push(createMeteor(nextMeteorAt));
+          nextMeteorAt += 1.8 + randomMeteor() * 1.7;
+        }
+        meteors = meteors.filter(meteor => elapsed - meteor.startTime < meteor.duration);
+        for (const meteor of meteors) {
+          const progress = (elapsed - meteor.startTime) / meteor.duration;
+          const distance = meteor.distance * Math.min(width, height);
+          const startX = meteor.startX * width;
+          const startY = meteor.startY * height;
+          const headX = startX + meteor.direction * distance * progress;
+          const headY = startY + distance * meteor.slope * progress;
+          const tailX = headX - meteor.direction * distance * meteor.tailLength;
+          const tailY = headY - distance * meteor.slope * meteor.tailLength;
+          const fade = Math.min(1, progress * 8, (1 - progress) * 5);
+          const meteorTrail = context.createLinearGradient(tailX, tailY, headX, headY);
+          meteorTrail.addColorStop(0, 'rgba(225, 232, 242, 0)');
+          meteorTrail.addColorStop(1, 'rgba(225, 232, 242, ' + (meteor.opacity * fade) + ')');
+          context.beginPath();
+          context.moveTo(tailX, tailY);
+          context.lineTo(headX, headY);
+          context.strokeStyle = meteorTrail;
+          context.lineWidth = meteor.lineWidth;
+          context.lineCap = 'round';
+          context.stroke();
+
+          if (meteor.sparkle) {
+            const pulse = 0.55 + 0.45 * Math.sin(elapsed * 24 + meteor.sparklePhase);
+            const sparkleRadius = meteor.sparkleSize * Math.min(width, height);
+            const sparkle = context.createRadialGradient(
+              headX, headY, 0, headX, headY, sparkleRadius * 3
+            );
+            sparkle.addColorStop(0, 'rgba(242, 246, 255, ' + (0.28 * pulse * fade) + ')');
+            sparkle.addColorStop(1, 'rgba(242, 246, 255, 0)');
+            context.beginPath();
+            context.arc(headX, headY, sparkleRadius * 3, 0, Math.PI * 2);
+            context.fillStyle = sparkle;
+            context.fill();
+            context.beginPath();
+            context.arc(headX, headY, sparkleRadius * 0.55, 0, Math.PI * 2);
+            context.fillStyle = 'rgba(255, 255, 255, ' + (0.7 * pulse * fade) + ')';
+            context.fill();
+          }
+        }
+
         for (let depth = 0; depth < depthCount; depth++) {
           const near = -0.7 + depth * tileSize - travel;
           const far = near + tileSize;
@@ -6050,13 +6162,14 @@ const renderLoginPage = () => `
         height = window.innerHeight;
         canvas.width = Math.round(width * pixelRatio);
         canvas.height = Math.round(height * pixelRatio);
+        createStars();
         draw();
       };
 
       const animate = (timestamp) => {
         if (lastFrame) {
           const delta = Math.min(timestamp - lastFrame, 50);
-          travel = (travel + delta * 0.00034776) % terrainPeriod;
+          travel += delta * 0.00034776;
           elapsed += delta / 1000;
         }
         lastFrame = timestamp;
