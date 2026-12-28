@@ -371,7 +371,6 @@ const parseFilerName = (text) => {
     let name = match[1].trim().replace(/\s+/g, ' ');
     if (isValidName(name)) return name.substring(0, 150);
   }
-  li
   // Pattern 3: Direct "APPLICANT:" label with name on next line
   match = text.match(/APPLICANT\s*[:\-]?\s*\n\s*([^\n]+?)(?:\n|$)/i);
   if (match && match[1]) {
