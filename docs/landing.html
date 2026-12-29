@@ -156,12 +156,10 @@
       font-weight: 500;
       line-height: 1;
       text-decoration: none;
-      transition: opacity 140ms cubic-bezier(.22, .61, .36, 1);
-      will-change: opacity;
     }
 
     .landing-nav-link:hover,
-    .landing-login:hover { opacity: .78; }
+    .landing-login:hover { opacity: .8; transform: translateY(-1px); }
 
     .landing-login {
       gap: .45cqw;
@@ -223,11 +221,23 @@
       font-weight: 550;
       line-height: 1.4;
       text-decoration: none;
-      transition: opacity 140ms cubic-bezier(.22, .61, .36, 1);
-      will-change: opacity;
     }
 
-    .landing-request:hover { opacity: .78; }
+    .landing-request:hover { opacity: .8; transform: translateY(-1px); }
+
+    .landing-nav-link,
+    .landing-login,
+    .landing-request,
+    .about-nav a,
+    #contact-options .close-button,
+    .contact-option,
+    .submit-button {
+      transition:
+        opacity 120ms ease-out,
+        transform 150ms cubic-bezier(.2, .8, .2, 1),
+        background-color 140ms ease-out,
+        border-color 140ms ease-out;
+    }
 
     .request-desktop-copy { display: contents; }
     .request-mobile-copy { display: none; }
@@ -539,7 +549,7 @@
       font-size: 18px;
     }
 
-    #contact-options .close-button:hover { opacity: .78; }
+    #contact-options .close-button:hover { opacity: .8; transform: translateY(-1px); }
 
     #contact-options .modal-copy {
       margin-bottom: 22px;
@@ -576,7 +586,7 @@
       text-decoration: none;
     }
 
-    .about-nav a:hover { opacity: .78; }
+    .about-nav a:hover { opacity: .8; transform: translateY(-1px); }
 
     .about-kicker {
       margin: 0 0 17px;
@@ -743,7 +753,12 @@
       stroke-width: 1.7;
     }
 
-    .contact-option:hover { opacity: .78; }
+    .contact-option:hover {
+      opacity: .92;
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,.16);
+      background-color: rgba(255,255,255,.045);
+    }
 
     .contact-option:focus-visible,
     #contact-options .close-button:focus-visible {
@@ -753,8 +768,6 @@
 
     @media (prefers-reduced-motion: reduce) {
       #contact-options .modal-card { animation: none; }
-      #contact-options .close-button,
-      .contact-option { transition: none; }
     }
 
     .request-form { display: grid; gap: 11px; }
@@ -800,7 +813,7 @@
       cursor: pointer;
     }
 
-    .submit-button:hover { background: #414247; }
+    .submit-button:hover { background: #414247; transform: translateY(-1px); }
     .submit-button:disabled { cursor: wait; opacity: .65; }
 
     @media (prefers-reduced-motion: reduce) {
@@ -809,7 +822,14 @@
       .laptop-art { animation: none !important; }
       .landing-topbar a,
       .landing-request,
-      .landing-request kbd { transition: none; }
+      .about-nav a,
+      #contact-options .close-button,
+      .contact-option,
+      .submit-button,
+      .landing-request kbd {
+        transition: none;
+        transform: none;
+      }
     }
   </style>
 </head>
