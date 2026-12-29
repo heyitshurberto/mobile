@@ -4720,17 +4720,6 @@ const renderLoginPage = () => `
   <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-    @view-transition { navigation: auto; }
-    ::view-transition-group(root) { animation-duration: 400ms; }
-    ::view-transition-old(root) { animation: page-transition-out 400ms cubic-bezier(.4,0,.2,1) both; }
-    ::view-transition-new(root) { animation: page-transition-in 400ms cubic-bezier(.22,.61,.36,1) both; }
-    @keyframes page-transition-out { to { opacity: 0; transform: scale(.99); } }
-    @keyframes page-transition-in { from { opacity: 0; transform: scale(1.01); } }
-    @media (prefers-reduced-motion: reduce) {
-      ::view-transition-group(root),
-      ::view-transition-old(root),
-      ::view-transition-new(root) { animation: none; }
-    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       height: 100%;
@@ -5022,6 +5011,19 @@ const renderLoginPage = () => `
       background:
         radial-gradient(ellipse at 50% 46%, transparent 12%, rgba(5, 6, 7, 0.06) 70%, rgba(5, 6, 7, 0.38) 100%),
         linear-gradient(to bottom, transparent 45%, rgba(5, 6, 7, 0.12));
+    }
+    .login-to-landing-transition {
+      position: fixed;
+      z-index: 10000;
+      inset: 0;
+      background: #090909;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms cubic-bezier(.22,.61,.36,1);
+    }
+    .is-leaving .login-to-landing-transition { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) {
+      .login-to-landing-transition { transition: none; }
     }
     .login-home-link {
       position: fixed;
@@ -5924,6 +5926,7 @@ const renderLoginPage = () => `
   <div class="login-background" aria-hidden="true">
     <canvas id="loginTunnel"></canvas>
   </div>
+  <div class="login-to-landing-transition" aria-hidden="true"></div>
   <div class="container" id="loginContainer">
     <a class="login-home-link" href="/landing.html" aria-label="Return to the landing page">
       <img src="/docs/logo.jpeg" alt="">
@@ -6260,6 +6263,7 @@ const renderLoginPage = () => `
         if (document.hidden) stop();
         else start();
       });
+      document.addEventListener('login-page-leaving', stop, { once: true });
       const handleMotionChange = () => {
         stop();
         start();
@@ -8287,6 +8291,30 @@ const renderWaitingPage = (res, sessionId) => {
       setInterval(checkStatus, 2000);
       updateEasternClock();
       setInterval(updateEasternClock, 1000);
+    })();
+  </script>
+  <script>
+    (() => {
+      const homeLink = document.querySelector('.login-home-link');
+      if (!homeLink) return;
+
+      const root = document.documentElement;
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      window.addEventListener('pageshow', () => root.classList.remove('is-leaving'));
+
+      homeLink.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey
+          || event.ctrlKey || event.shiftKey || event.altKey || homeLink.target === '_blank') {
+          return;
+        }
+
+        event.preventDefault();
+        if (root.classList.contains('is-leaving')) return;
+
+        root.classList.add('is-leaving');
+        document.dispatchEvent(new Event('login-page-leaving'));
+        window.setTimeout(() => window.location.assign(homeLink.href), motionPreference.matches ? 0 : 160);
+      });
     })();
   </script>
 </body>

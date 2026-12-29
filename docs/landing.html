@@ -17,25 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    @view-transition { navigation: auto; }
-
-    ::view-transition-group(root) { animation-duration: 400ms; }
-    ::view-transition-old(root) { animation: page-transition-out 400ms cubic-bezier(.4,0,.2,1) both; }
-    ::view-transition-new(root) { animation: page-transition-in 400ms cubic-bezier(.22,.61,.36,1) both; }
-
-    @keyframes page-transition-out {
-      to { opacity: 0; transform: scale(.99); }
-    }
-
-    @keyframes page-transition-in {
-      from { opacity: 0; transform: scale(1.01); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      ::view-transition-group(root),
-      ::view-transition-old(root),
-      ::view-transition-new(root) { animation: none; }
-    }
+    @keyframes landing-load-in { from { opacity: 0; } to { opacity: 1; } }
 
     :root {
       color-scheme: dark;
@@ -74,6 +56,7 @@
       height: 100svh;
       place-items: center;
       overflow: hidden;
+      animation: landing-load-in 360ms cubic-bezier(.22,.61,.36,1) both;
       view-timeline-name: --landing-scroll;
       view-timeline-axis: block;
     }
@@ -679,6 +662,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; }
+      main { animation: none; }
       .laptop-art { animation: none !important; }
       .landing-topbar a,
       .landing-request,
@@ -719,7 +703,7 @@
         </a>
       </div>
       <div class="laptop-art">
-        <img src="landing-laptop.png" width="1426" height="768" fetchpriority="high" alt="Laptop displaying the Pleromics dashboard">
+        <img src="landing-laptop.png" width="1426" height="768" fetchpriority="high" alt="">
       </div>
     </div>
   </main>
@@ -826,6 +810,7 @@
       let elapsed = 0;
       let lastFrame = 0;
       let animationFrame = 0;
+      let entryTimeout = 0;
       let scrollResumeTimeout = 0;
       let stars = [];
       let meteors = [];
@@ -1062,6 +1047,8 @@
       };
 
       const stop = () => {
+        window.clearTimeout(entryTimeout);
+        entryTimeout = 0;
         if (animationFrame) window.cancelAnimationFrame(animationFrame);
         animationFrame = 0;
         lastFrame = 0;
@@ -1113,7 +1100,11 @@
       else motionPreference.addListener(handleMotionChange);
 
       resize();
-      start();
+      if (motionPreference.matches) start();
+      else entryTimeout = window.setTimeout(() => {
+        entryTimeout = 0;
+        start();
+      }, 360);
       window.addEventListener('scroll', pauseForScroll, { passive: true });
       document.addEventListener('landing-scroll-transition-start', pauseForScrollTransition);
       document.addEventListener('landing-scroll-transition-end', resumeAfterScrollTransition);
