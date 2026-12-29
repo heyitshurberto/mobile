@@ -229,6 +229,9 @@
 
     .landing-request:hover { opacity: .78; }
 
+    .request-desktop-copy { display: contents; }
+    .request-mobile-copy { display: none; }
+
     .landing-request kbd {
       display: inline-grid;
       min-width: 1.35cqw;
@@ -254,6 +257,11 @@
       .landing-request { font-size: clamp(12px, 1.15vw, 14px); }
       .landing-request kbd { min-width: 22px; height: 22px; font-size: 11px; }
       .landing-login svg { width: 16px; height: 16px; }
+    }
+
+    @media (max-width: 700px), (max-width: 900px) and (orientation: portrait), (max-width: 950px) and (orientation: landscape), (max-width: 1366px) and (hover: none) and (pointer: coarse) {
+      .request-desktop-copy { display: none; }
+      .request-mobile-copy { display: inline; }
     }
 
     @media (max-width: 700px), (max-width: 900px) and (orientation: portrait) {
@@ -318,7 +326,7 @@
         font-size: 11px;
       }
 
-      .laptop-art { top: 50%; left: 2%; width: min(96%, 55svh); }
+      .laptop-art { top: 50%; left: 4%; width: min(92%, 55svh); }
     }
 
     @media (max-width: 900px) and (orientation: portrait) {
@@ -830,7 +838,8 @@
         <p class="landing-eyebrow">INDEPENDENT MARKET RESEARCH</p>
         <h1 class="landing-title">The definitive research tool<br>for systematic investors.</h1>
         <a class="landing-request" href="#request-access" id="requestHint">
-          <span>Press</span><kbd>Q</kbd><span>anytime to request access</span>
+          <span class="request-desktop-copy"><span>Press</span><kbd>Q</kbd><span>anytime to request access</span></span>
+          <span class="request-mobile-copy">Tap to request access</span>
         </a>
       </div>
       <div class="laptop-art">
