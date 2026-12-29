@@ -548,6 +548,10 @@ const determineDirection = (signals = [], country = '', float = null, soRatio = 
     return { direction: 'LONG', confidence: 0.95 };
   }
 
+  if (signalArray.includes('Related-Party Equity Dilution')) {
+    return { direction: 'SHORT', confidence: 0.65 };
+  }
+
   // Only force immediate SHORT for real fatal distress or for a default without acquisition support.
   if (hasFatalBearish || (hasCreditDefault && !hasCapitalRaise && !hasAcquisitionAgreement)) {
     return { direction: 'SHORT', confidence: 0.85 };
@@ -861,7 +865,8 @@ const SEMANTIC_KEYWORDS = {
   'Revenue Secured': ['Revenue Expected', 'Revenue Attributable', 'Revenue Backlog', 'Contract Backlog', 'Remaining Performance Obligation'],
   
   // STRONGEST BUY PRESSURE: Acquisition Agreement (structural buy pressure, overrides all short signals & filters)
-  'Acquisition Agreement': ['Acquisition Agreement', 'Share Transfer Agreement', 'Completed Acquisition', 'Acquisition Closing', 'Closing Of Acquisition', 'Definitive Agreement To Acquire', 'Take Private', 'Definitive Agreement To Be Acquired', 'Agreement and Plan of Merger', 'Merger Agreement', 'Completed the Merger', 'Consummation of the Merger', 'Surviving Corporation', 'Change of Control', 'Change in Control', 'Were Completed On', 'Acquired 100% of the Equity Interest', 'Acquired 100% of the Issued'],
+  'Acquisition Agreement': ['Completed Acquisition', 'Acquisition Closing', 'Closing Of Acquisition', 'Definitive Agreement To Acquire', 'Take Private', 'Definitive Agreement To Be Acquired', 'Agreement and Plan of Merger', 'Merger Agreement', 'Completed the Merger', 'Consummation of the Merger', 'Acquired 100% of the Equity Interest', 'Acquired 100% of the Issued'],
+  'M&A Supporting': ['Acquisition Agreement', 'Material Definitive Agreement', 'Share Transfer Agreement', 'Share Transfer', 'Surviving Corporation', 'Were Completed On', 'Change of Control', 'Change in Control'],
   
   // Government / Licensing
   'Government Contract': ['Government Contract Award', 'Defense Contract', 'Federal Contract', 'DOD Contract', 'GSA Schedule', 'Federal Procurement'],
@@ -895,7 +900,8 @@ const SEMANTIC_KEYWORDS = {
   
   // Equity dilution = new share supply
   'Convertible Debt': ['Convertible Bonds', 'Convertible Notes', 'Convertible Securities'],
-  'Related-Party Transaction': ['Spouse Of', 'Family Member', 'Relative Of CEO', 'Controlled By', 'Related Party', 'Affiliate Transaction', 'Related Person', 'Family Relationship'],
+  'Related-Party Transaction': ['Spouse Of', 'Family Member', 'Relative Of CEO', 'Controlled By', 'Related Party', 'Related-Party', 'Affiliate Transaction', 'Related Person', 'Family Relationship'],
+  'Related-Party Equity Dilution': [],
   'Offering At A Discount': ['Offering At A Discount', 'Priced At A Discount', 'Discount To Market', 'Discounted Offering', 'Sold At A Discount', 'Discounted Placement'],
   
   // Capital raise = new share supply (even if credible)
@@ -915,7 +921,7 @@ const SEMANTIC_KEYWORDS = {
   
   // Real M&A closing = company structure changes
   'Merger/Acquisition': [
-    'Going Private', 'Share Transfer', 'Transactions Contemplated by the Agreement were Completed', 'Indirectly Acquired 100%'],
+    'Going Private', 'Transactions Contemplated by the Agreement were Completed', 'Indirectly Acquired 100%'],
   
   // Exploring options = story changes (not yet committed)
   'Strategic Review': ['Strategic Alternatives', 'Exploring Strategic Alternatives', 'Review Of Strategic Alternatives'],
@@ -950,6 +956,7 @@ const strongBearishSignals = [
   'Failed Trial',
   'Bankruptcy Filing',
   'Post-Hoc Salvage',
+  'Related-Party Equity Dilution',
   'Offering At A Discount',
   'Private Placement',
   'Capital Raise',
@@ -972,7 +979,8 @@ function hasDilutionSignal(text, signalCategories) {
     'Convertible Debt',
     'Offering At A Discount',
     'Private Placement',
-    'Underwritten Offering'
+    'Underwritten Offering',
+    'Related-Party Equity Dilution'
   ];
   if (dilutionCategories.some(category => signalCategories.includes(category))) return true;
   return /(?:unregistered\s+(?:equity|securities|shares)\s+(?:sale|sales|offering)|(?:sale|sales)\s+of\s+unregistered\s+(?:equity|securities|shares)|\bReg(?:ulation)?\s*S\b)/i.test(text);
@@ -1005,11 +1013,13 @@ const signalTiming = {
   'Executive Departure': 'Immediate',        // executive gone now
   'Going Dark': 'Immediate',                 // SEC reporting stops now
   'Contingent Value Rights': 'Immediate',    // CVR terms set now
+  'M&A Supporting': 'Future',
   
   // Equity dilution = new supply created TODAY
   'Convertible Debt': 'Future',             // dilution on conversion date
   'Offering At A Discount': 'Immediate',    // shares issued at discount now
   'Related-Party Transaction': 'Immediate', // insider sale already happened
+  'Related-Party Equity Dilution': 'Immediate',
   'Capital Raise': 'Immediate',             // cash received, shares issued now
   'Underwritten Offering': 'Immediate',     // offering closed, shares exist now
   
@@ -1061,6 +1071,8 @@ const signalImpact = {
   'Executive Departure': 'Supporting',
   'Auditor Change': 'Supporting',
   'Related-Party Transaction': 'Supporting',
+  'Related-Party Equity Dilution': 'Material',
+  'M&A Supporting': 'Supporting',
   'Post-Hoc Salvage': 'Supporting',
   'Bid Price Delisting': 'Supporting',
   'Material Lawsuit': 'Supporting',
@@ -1522,6 +1534,26 @@ const detectFailedTrialRelationship = (text) => {
   });
 };
 
+const hasRelatedPartyNonCashEquityIssuance = (text) => {
+  const sentences = String(text || '').toLowerCase().split(/(?<=[.!?])\s+|\r?\n+/);
+  const relatedPartyPattern = /\b(?:related[- ]party|related person|affiliate|family member|spouse of|relative of)\b/;
+  const equityIssuancePattern = /\b(?:issu(?:e|ed|es|ing|ance)|grant(?:ed|s|ing)?|deliver(?:ed|s|ing)?|transfer(?:red|s|ring)?)\b.{0,140}\b(?:shares?|common stock|equity securities|warrants?|pre-funded warrants?)\b|\b(?:shares?|common stock|equity securities|warrants?|pre-funded warrants?)\b.{0,140}\b(?:issu(?:e|ed|es|ing|ance)|grant(?:ed|s|ing)?|deliver(?:ed|s|ing)?|transfer(?:red|s|ring)?)\b/;
+  const nonCashProceedsPattern = /\b(?:no|zero|without(?:\s+any)?|de minimis|nominal)\s+(?:cash(?:\s+(?:proceeds|consideration|payment))?|proceeds)\b|\bwithout\s+(?:receiving|payment of)\s+(?:any\s+)?cash\b/;
+
+  for (let index = 0; index < sentences.length; index += 1) {
+    const context = sentences.slice(index, index + 2).join(' ');
+    if (relatedPartyPattern.test(context) &&
+        equityIssuancePattern.test(context) &&
+        nonCashProceedsPattern.test(context)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const hasCompanyChangeOfControl = (text) =>
+  /\bchange (?:of|in) control\b.{0,80}\b(?:of|to)\s+(?:the\s+)?(?:company|issuer|registrant|corporation)\b|\b(?:company|issuer|registrant|corporation)\b.{0,80}\bchange (?:of|in) control\b/i.test(String(text || ''));
+
 const parseSemanticSignals = (text) => {
   if (!text) return {};
   const lowerText = String(text || '').toLowerCase();
@@ -1558,6 +1590,13 @@ const parseSemanticSignals = (text) => {
     if (matches.length > 0) {
       signals[category] = matches;
     }
+  }
+
+  if (signals['Related-Party Transaction'] && hasRelatedPartyNonCashEquityIssuance(text)) {
+    signals['Related-Party Equity Dilution'] = ['Equity issued to a related party with no or de minimis cash proceeds'];
+  }
+  if (hasCompanyChangeOfControl(text)) {
+    signals['Acquisition Agreement'] = ['Change of Control'];
   }
   
   // Item 3.02 detection (Unregistered Equity Sales) removed
@@ -4512,7 +4551,8 @@ try {
 // Email-based authentication middleware (first factor)
 const auth = (req, res, next) => {
   // Skip auth for static files and certain endpoints
-  if (req.path === '/api/auth-send-code' || req.path === '/api/auth-verify' || 
+  if (req.path === '/' || req.path === '/login' || req.path === '/landing.html' ||
+      req.path === '/api/auth-send-code' || req.path === '/api/auth-verify' ||
       req.path === '/api/auth-register' || req.path === '/api/auth-verify-register' ||
       req.path === '/api/login-verify' || req.path === '/api/ping' || 
       req.path === '/api/send-access-request' ||
@@ -4673,12 +4713,24 @@ const renderLoginPage = () => `
   <title>Login Portal</title>
   <link rel="icon" type="image/jpeg" href="/docs/logo.jpeg">
   <link rel="preload" as="image" href="/docs/logo.jpeg" fetchpriority="high">
+  <link rel="preload" as="image" href="/landing-laptop.png" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Crafty+Girls&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Gaegu&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+    @view-transition { navigation: auto; }
+    ::view-transition-group(root) { animation-duration: 400ms; }
+    ::view-transition-old(root) { animation: page-transition-out 400ms cubic-bezier(.4,0,.2,1) both; }
+    ::view-transition-new(root) { animation: page-transition-in 400ms cubic-bezier(.22,.61,.36,1) both; }
+    @keyframes page-transition-out { to { opacity: 0; transform: scale(.99); } }
+    @keyframes page-transition-in { from { opacity: 0; transform: scale(1.01); } }
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-group(root),
+      ::view-transition-old(root),
+      ::view-transition-new(root) { animation: none; }
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       height: 100%;
@@ -4971,6 +5023,33 @@ const renderLoginPage = () => `
         radial-gradient(ellipse at 50% 46%, transparent 12%, rgba(5, 6, 7, 0.06) 70%, rgba(5, 6, 7, 0.38) 100%),
         linear-gradient(to bottom, transparent 45%, rgba(5, 6, 7, 0.12));
     }
+    .login-home-link {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 3;
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 50%;
+      opacity: 0.88;
+    }
+    .login-home-link img {
+      display: block;
+      width: 23px;
+      height: 25px;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+    .login-home-link:hover,
+    .login-home-link:focus-visible {
+      opacity: 1;
+    }
+    .login-home-link:focus-visible {
+      outline: 1px solid rgba(255, 255, 255, 0.65);
+      outline-offset: 2px;
+    }
     .container {
       background: linear-gradient(135deg, #f5f5f5 44%, #cfcfcfff 90%, #d8d6d6ae 100%);
       border-radius: 12px;
@@ -5084,26 +5163,14 @@ const renderLoginPage = () => `
     body.dark-mode .title-dark-mode {
       color: #e0e0e0;
     }
-    #requestAccessBtn {
-      transition: all 0.3s ease;
-    }
     #requestAccessBtn:hover {
-      transform: none !important;
-      background: linear-gradient(180deg, #9a9a9a 0%, #7d7d7d 100%) !important;
-      border-color: #c8c8c8 !important;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15) !important;
+      opacity: 0.78;
     }
     body.dark-mode #requestAccessBtn {
       background: linear-gradient(180deg, #3a3a3a 0%, #2d2d2d 100%);
       color: #e0e0e0;
       border-color: #555;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    }
-    body.dark-mode #requestAccessBtn:hover {
-      transform: none !important;
-      background: linear-gradient(180deg, #4d4d4d 0%, #3d3d3d 100%) !important;
-      border-color: #666 !important;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5) !important;
     }
     #requestAccessBtn:active {
       transform: none !important;
@@ -5118,19 +5185,18 @@ const renderLoginPage = () => `
       color: white;
       border: none;
       border-radius: 8px;
-      transition: all 0.3s ease;
       font-size: 16px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
       font-family: 'Poppins', sans-serif;
     }
     button:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 20px rgba(100, 100, 100, 0.3);
+      opacity: 0.82;
+      transform: none;
+      box-shadow: none;
     }
     button:active:not(:disabled) {
-      transform: translateY(0);
+      transform: none;
     }
     button:disabled {
       opacity: 0.6;
@@ -5141,7 +5207,7 @@ const renderLoginPage = () => `
       color: #ffffff;
     }
     body.dark-mode button:hover:not(:disabled) {
-      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+      box-shadow: none;
     }
     .legal {
       font-size: 10px;
@@ -5238,15 +5304,15 @@ const renderLoginPage = () => `
       border-radius: 8px;
       font-weight: 600;
       font-family: 'Poppins', sans-serif;
-      transition: all 0.3s ease;
       cursor: pointer;
     }
     .back-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 20px rgba(100, 100, 100, 0.3);
+      opacity: 0.82;
+      transform: none;
+      box-shadow: none;
     }
     .back-btn:active:not(:disabled) {
-      transform: translateY(0);
+      transform: none;
     }
     .signup-title {
       font-size: 30px;
@@ -5859,12 +5925,11 @@ const renderLoginPage = () => `
     <canvas id="loginTunnel"></canvas>
   </div>
   <div class="container" id="loginContainer">
-    <div style="position: absolute; top: 10px; left: 10px; display: flex; gap: 9px; align-items: center;">
-      <a href="#" onclick="customConfirm('Join the <b><i>Pleromics Ψ</i></b> Community?', 'https://discord.gg/fGaje7478P'); return false;" style="text-decoration: none; display: inline-flex; align-items: center; padding: 4px 4px; border-radius: 5px; transition: opacity 0.2s; cursor: pointer;" onmouseover="this.style.opacity='0.6'" onmouseout="this.style.opacity='1'"><img src="/docs/tele.png" alt="Discord" style="height: 25px; width: 24px; filter: brightness(0) saturate(100%);" class="social-logo"></a>
-      <a href="#" onclick="customConfirm('Visit <b><i>@pleromics</i></b> on X?', 'https://x.com/pleromics'); return false;" style="text-decoration: none; display: inline-flex; align-items: center; padding: 4px 4px; border-radius: 4px; transition: opacity 0.2s; cursor: pointer;" onmouseover="this.style.opacity='0.6'" onmouseout="this.style.opacity='1'"><img src="/docs/twit.png" alt="X" style="height: 15px; width: 17px; filter: brightness(0) saturate(100%);" class="social-logo"></a>
-    </div>
+    <a class="login-home-link" href="/landing.html" aria-label="Return to the landing page">
+      <img src="/docs/logo.jpeg" alt="">
+    </a>
     <div style="position: absolute; top: 15px; right: 15px; display: flex; gap: 12px; align-items: center;">
-      <button id="requestAccessBtn" onclick="document.getElementById('requestAccessModal').classList.add('show')" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 8px 18px; background: linear-gradient(180deg, #3a3a3a 0%, #2d2d2d 100%); color: #e0e0e0; border-radius: 6px; font-size: 12px; font-weight: 500; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; letter-spacing: 0.3px; transition: all 0.3s ease; cursor: pointer; border: 1px solid #555; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); white-space: nowrap;">Request Access</button>
+      <button id="requestAccessBtn" onclick="document.getElementById('requestAccessModal').classList.add('show')" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 8px 18px; background: linear-gradient(180deg, #3a3a3a 0%, #2d2d2d 100%); color: #e0e0e0; border-radius: 6px; font-size: 12px; font-weight: 500; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; letter-spacing: 0.3px; transition: none; cursor: pointer; border: 1px solid #555; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); white-space: nowrap;">Request Access</button>
     </div>
     <div style="display: flex; justify-content: center; margin-bottom: 10px; margin-top: 15px;">
       <img id="landingPageLogo" src="/docs/logo.jpeg" alt="Pleromic Capital" fetchpriority="high" decoding="sync" style="height: 41px; width: auto; object-fit: contain; opacity: 0.8; margin-right: -9px;">
@@ -6839,8 +6904,8 @@ const renderLoginPage = () => `
         <div id="requestAccessError" style="background: linear-gradient(135deg, #fee 0%, #fdd 100%); border-left: 4px solid #d32f2f; color: #c62828; font-size: 13px; display: none; padding: 11px 11px; border-radius: 5px; margin: 0 0 4px 0; font-weight: 500; width: 100%; box-sizing: border-box; box-shadow: 0 2px 8px rgba(211, 47, 47, 0.1); animation: slideIn 0.3s ease-out;"></div>
         <div id="requestAccessSuccess" style="color: #2e7d32; font-size: 12px; display: none; padding: 8px 12px; background: #e8f5e9; border-radius: 4px; margin-bottom: 8px; border: 1px solid #66bb6a;"></div>
         <div style="display: flex; gap: 12px; margin-top: 8px;">
-          <button id="submitRequestBtn" type="button" onclick="submitAccessRequest()" style="flex: 1; padding: 12px; background: linear-gradient(180deg, #888888 0%, #666666 100%); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Poppins', sans-serif; transition: transform 0.2s, box-shadow 0.2s, background 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">Submit Request</button>
-          <button id="cancelRequestBtn" type="button" onclick="document.getElementById('requestAccessModal').classList.remove('show')" style="flex: 1; padding: 12px; background: #f0f0f0; color: #666; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Poppins', sans-serif; transition: background-color 0.2s, color 0.3s ease, border-color 0.3s ease;">Cancel</button>
+          <button id="submitRequestBtn" type="button" onclick="submitAccessRequest()" style="flex: 1; padding: 12px; background: linear-gradient(180deg, #888888 0%, #666666 100%); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Poppins', sans-serif;">Submit Request</button>
+          <button id="cancelRequestBtn" type="button" onclick="document.getElementById('requestAccessModal').classList.remove('show')" style="flex: 1; padding: 12px; background: #f0f0f0; color: #666; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Poppins', sans-serif;">Cancel</button>
         </div>
       </div>
     </div>
@@ -8236,7 +8301,8 @@ const loginApprovalGate = (req, res, next) => {
   }
 
   // Skip auth for static files and certain endpoints - DON'T log/analyze these
-  if (req.path === '/api/auth-status' || req.path === '/api/auth-send-code' || 
+  if (req.path === '/' || req.path === '/login' || req.path === '/landing.html' ||
+      req.path === '/api/auth-status' || req.path === '/api/auth-send-code' ||
       req.path === '/api/auth-verify' || req.path === '/api/auth-register' || 
       req.path === '/api/auth-verify-register' || req.path === '/api/ping' || 
       req.path === '/api/send-access-request' ||
@@ -10596,7 +10662,15 @@ app.get('/admin/codes', (req, res) => {
 // ============ END EMAIL AUTHENTICATION ROUTES ============
 
 app.get('/', (req, res) => {
-  res.sendFile('./docs/index.html', { root: '.' });
+  const { sid } = parseCookies(req.headers.cookie || '');
+  const page = sid && approvedSessions.has(sid) ? 'index.html' : 'landing.html';
+  res.sendFile(`./docs/${page}`, { root: '.' });
+});
+
+app.get('/login', (req, res) => {
+  const { sid } = parseCookies(req.headers.cookie || '');
+  if (sid && approvedSessions.has(sid)) return res.redirect('/');
+  res.send(renderLoginPage());
 });
 
 app.use(express.static('./docs'));
@@ -12172,7 +12246,8 @@ if (process.stdin.isTTY) {
                 const ctbDilutionSignalCategories = signalCategories.filter(cat => [
                   'Convertible Debt',
                   'Offering At A Discount',
-                  'Private Placement'
+                  'Private Placement',
+                  'Related-Party Equity Dilution'
                 ].includes(cat));
                 const ctbHasDilutionOnly = ctbDilutionSignalCategories.length > 0 && ctbBullishSignalCategories.length === 0;
                 const acquisitionOverrideCategories = [

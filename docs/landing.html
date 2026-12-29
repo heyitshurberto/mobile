@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <script>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (location.hash === '#about' || location.hash === '#top') {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  </script>
+  <title>Pleromic Capital</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpeg">
+  <link rel="preload" as="image" href="landing-laptop.png" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    @view-transition { navigation: auto; }
+
+    ::view-transition-group(root) { animation-duration: 400ms; }
+    ::view-transition-old(root) { animation: page-transition-out 400ms cubic-bezier(.4,0,.2,1) both; }
+    ::view-transition-new(root) { animation: page-transition-in 400ms cubic-bezier(.22,.61,.36,1) both; }
+
+    @keyframes page-transition-out {
+      to { opacity: 0; transform: scale(.99); }
+    }
+
+    @keyframes page-transition-in {
+      from { opacity: 0; transform: scale(1.01); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-group(root),
+      ::view-transition-old(root),
+      ::view-transition-new(root) { animation: none; }
+    }
+
+    :root {
+      color-scheme: dark;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #090909;
+      color: #f4f4f5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      min-width: 320px;
+      min-height: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background: #090909;
+    }
+
+    button, input, textarea { font: inherit; }
+    a { color: inherit; }
+
+    main {
+      display: grid;
+      width: 100vw;
+      height: 100vh;
+      height: 100svh;
+      place-items: center;
+      overflow: hidden;
+      view-timeline-name: --landing-scroll;
+      view-timeline-axis: block;
+    }
+
+    .reference-scene {
+      position: relative;
+      z-index: 2;
+      width: min(100%, calc(100vh * 1401 / 768));
+      width: min(100%, calc(100svh * 1401 / 768));
+      aspect-ratio: 1401 / 768;
+      container-type: inline-size;
+    }
+
+    .laptop-art {
+      position: absolute;
+      z-index: 1;
+      top: 43.8%;
+      left: 25%;
+      width: 50%;
+      aspect-ratio: 1426 / 768;
+      pointer-events: none;
+      transform-origin: 50% 70%;
+    }
+
+    .laptop-art img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    @keyframes laptop-scroll-out {
+      from {
+        transform: perspective(1100px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1) translateY(0);
+        opacity: 1;
+      }
+      to {
+        transform: perspective(850px) rotateX(26deg) scale(.94) translateY(-2cqw);
+        opacity: 0;
+      }
+    }
+
+    @supports (animation-timeline: view()) {
+      .laptop-art {
+        animation: laptop-scroll-out linear both;
+        animation-timeline: --landing-scroll;
+        animation-range: exit 0% exit 90%;
+      }
+    }
+
+    .landing-topbar {
+      position: absolute;
+      z-index: 3;
+      top: 3.2%;
+      right: 5.2%;
+      left: 3.2%;
+      display: flex;
+      height: 5.4%;
+      align-items: center;
+    }
+
+    .landing-home {
+      display: grid;
+      width: 2.8%;
+      height: 100%;
+      flex: 0 0 auto;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .landing-home img {
+      display: block;
+      width: 2.1cqw;
+      height: 2.1cqw;
+      object-fit: contain;
+      filter: invert(1);
+    }
+
+    .landing-nav-links {
+      display: flex;
+      height: 100%;
+      align-items: center;
+      gap: 1.35cqw;
+      margin-left: 1.15cqw;
+    }
+
+    .landing-nav-link,
+    .landing-login {
+      display: inline-flex;
+      min-height: 1.8cqw;
+      align-items: center;
+      justify-content: center;
+      padding: .2cqw 0;
+      color: #bebec4;
+      font-size: .92vw;
+      font-size: .92cqw;
+      font-weight: 500;
+      line-height: 1;
+      text-decoration: none;
+      transition: opacity 140ms cubic-bezier(.22, .61, .36, 1);
+      will-change: opacity;
+    }
+
+    .landing-nav-link:hover,
+    .landing-login:hover { opacity: .78; }
+
+    .landing-login {
+      gap: .45cqw;
+      margin-left: auto;
+    }
+
+    .landing-login svg {
+      width: 1.25vw;
+      width: 1.25cqw;
+      height: 1.25vw;
+      height: 1.25cqw;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.45;
+    }
+
+    .landing-copy {
+      position: absolute;
+      z-index: 2;
+      top: 17.85%;
+      right: 0;
+      left: 0;
+      color: #f4f4f5;
+      text-align: center;
+    }
+
+    .landing-eyebrow {
+      margin: 0;
+      color: #a7a7ac;
+      font-size: .94vw;
+      font-size: .94cqw;
+      font-weight: 600;
+      letter-spacing: -.01em;
+      line-height: 1.25;
+    }
+
+    .landing-title {
+      margin: 1.65cqw 0 0;
+      color: #f3f3f4;
+      font-size: 2.85vw;
+      font-size: 2.85cqw;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      line-height: 1.17;
+      text-wrap: balance;
+    }
+
+    .landing-request {
+      display: inline-flex;
+      align-items: center;
+      gap: .42cqw;
+      margin-top: 1.45cqw;
+      padding: .18cqw 0;
+      color: #b0b0b6;
+      font-size: .84vw;
+      font-size: .84cqw;
+      font-weight: 550;
+      line-height: 1.4;
+      text-decoration: none;
+      transition: opacity 140ms cubic-bezier(.22, .61, .36, 1);
+      will-change: opacity;
+    }
+
+    .landing-request:hover { opacity: .78; }
+
+    .landing-request kbd {
+      display: inline-grid;
+      min-width: 1.35cqw;
+      height: 1.45cqw;
+      place-items: center;
+      padding: 0 .18cqw;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: .32cqw;
+      background: rgba(255,255,255,.11);
+      box-shadow: 0 1px 2px rgba(0,0,0,.4);
+      color: #f5f5f6;
+      font-family: inherit;
+      font-size: .76cqw;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .landing-topbar a:focus-visible,
+    .landing-request:focus-visible {
+      outline: 1px solid rgba(255,255,255,.58);
+      outline-offset: 3px;
+    }
+
+    #loginTunnel {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .login-background {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: #090909;
+    }
+
+    .login-background canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .page-shade {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 46%, transparent 12%, rgba(9, 9, 9, .05) 70%, rgba(9, 9, 9, .2) 100%),
+        linear-gradient(to bottom, transparent 45%, rgba(9, 9, 9, .08));
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0,0,0,.74);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-card {
+      width: min(440px, 100%);
+      padding: 27px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 12px;
+      background: rgba(23,24,27,.97);
+      box-shadow: 0 22px 80px rgba(0,0,0,.65);
+    }
+
+    #contact-options {
+      background: rgba(3,4,6,.78);
+      backdrop-filter: none;
+    }
+
+    #contact-options .modal-card {
+      position: relative;
+      width: min(440px, 100%);
+      overflow: hidden;
+      padding: 29px;
+      border-color: rgba(255,255,255,.13);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(31,32,36,.97), rgba(13,14,17,.98));
+      box-shadow: 0 28px 90px rgba(0,0,0,.66), 0 0 0 1px rgba(255,255,255,.025);
+      animation: contact-card-enter .14s cubic-bezier(.2,.7,.2,1) both;
+    }
+
+    #contact-options .modal-card::before {
+      position: absolute;
+      top: 0;
+      right: 20%;
+      left: 20%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.34), transparent);
+      content: "";
+    }
+
+    @keyframes contact-card-enter {
+      from { opacity: 0; transform: translateY(7px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .modal-heading h2 {
+      margin: 0;
+      color: #f4f4f5;
+      font-size: 19px;
+    }
+
+    .contact-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .contact-title img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+
+    #contact-options .modal-heading { margin-bottom: 12px; }
+
+    #contact-options .modal-heading h2 {
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -.035em;
+    }
+
+    #contact-options .contact-title { gap: 11px; }
+
+    #contact-options .contact-title img {
+      width: 30px;
+      height: 30px;
+      padding: 5px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 9px;
+      background: rgba(255,255,255,.045);
+    }
+
+    #contact-options .close-button {
+      width: 34px;
+      height: 34px;
+      border-color: rgba(255,255,255,.12);
+      border-radius: 50%;
+      background: rgba(255,255,255,.045);
+      color: #b7b7bd;
+      font-size: 18px;
+    }
+
+    #contact-options .close-button:hover { opacity: .78; }
+
+    #contact-options .modal-copy {
+      margin-bottom: 22px;
+      color: #999aa1;
+      font-size: 12px;
+    }
+
+    .about-page {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      align-items: center;
+      padding: clamp(38px, 6vw, 76px) 24px;
+      background: transparent;
+    }
+
+    .about-shell {
+      width: min(1000px, 100%);
+      margin: 0 auto;
+    }
+
+    .about-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: clamp(45px, 8vh, 70px);
+      color: #a7a7ad;
+      font-size: 12px;
+    }
+
+    .about-nav a {
+      text-decoration: none;
+    }
+
+    .about-nav a:hover { opacity: .78; }
+
+    .about-kicker {
+      margin: 0 0 17px;
+      color: #a5a5ab;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .about-page h1 {
+      max-width: 780px;
+      margin: 0;
+      color: #f4f4f5;
+      font-size: clamp(38px, 6.4vw, 72px);
+      font-weight: 650;
+      letter-spacing: -.055em;
+      line-height: 1.02;
+    }
+
+    .about-intro {
+      max-width: 670px;
+      margin: 22px 0 38px;
+      color: #c1c1c6;
+      font-size: clamp(14px, 1.5vw, 16px);
+      line-height: 1.75;
+    }
+
+    .about-principles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 10px;
+      border-top: 1px solid rgba(255,255,255,.18);
+      border-bottom: 1px solid rgba(255,255,255,.18);
+      background: rgba(8,9,11,.2);
+      backdrop-filter: blur(7px);
+    }
+
+    .about-principle {
+      min-height: 150px;
+      padding: 22px 24px 24px;
+    }
+
+    .about-principle + .about-principle {
+      padding-left: 24px;
+      border-left: 1px solid rgba(255,255,255,.14);
+    }
+
+    .about-principle h2 {
+      margin: 0 0 9px;
+      color: #ededf0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .about-principle p {
+      max-width: 255px;
+      margin: 0;
+      color: #a9a9af;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .about-signoff {
+      margin: 25px 0 0;
+      color: #85858d;
+      font-size: 11px;
+      letter-spacing: .02em;
+    }
+
+    @media (max-width: 700px) {
+      .about-page { padding: 30px 18px 45px; }
+      .about-nav { margin-bottom: 46px; }
+      .about-principles { grid-template-columns: 1fr; }
+      .about-principle,
+      .about-principle + .about-principle { min-height: 0; padding: 17px 0; border-left: 0; }
+      .about-principle + .about-principle { border-top: 1px solid rgba(255,255,255,.12); }
+    }
+
+    .close-button {
+      width: 31px;
+      height: 31px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 7px;
+      background: #222326;
+      color: #ddd;
+      cursor: pointer;
+    }
+
+    .modal-copy {
+      margin: 0 0 19px;
+      color: #a9a9af;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .contact-options { display: grid; gap: 8px; }
+
+    .contact-option {
+      display: grid;
+      min-height: 69px;
+      grid-template-columns: minmax(0, 1fr) 38px 12px;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 13px 10px 15px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 9px;
+      background: rgba(255,255,255,.025);
+      color: #f4f4f5;
+      text-decoration: none;
+    }
+
+    .contact-option-text { display: grid; min-width: 0; gap: 4px; }
+    .contact-option-name { font-size: 12px; font-weight: 600; }
+    .contact-option-detail { overflow-wrap: anywhere; color: #898a92; font-size: 10px; }
+
+    .contact-option-icon {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 50%;
+      background: rgba(255,255,255,.045);
+    }
+
+    .contact-option-arrow {
+      color: #777880;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .contact-option-icon img,
+    .contact-option-icon svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+      opacity: .8;
+    }
+
+    .contact-option-icon .x-icon {
+      width: 17px;
+      height: 17px;
+      flex-basis: 17px;
+    }
+
+    .contact-option-icon .discord-icon,
+    .contact-option-icon .email-icon {
+      width: 21px;
+      height: 21px;
+      flex-basis: 21px;
+    }
+
+    .contact-option-icon svg {
+      filter: none;
+      opacity: .9;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.7;
+    }
+
+    .contact-option:hover { opacity: .78; }
+
+    .contact-option:focus-visible,
+    #contact-options .close-button:focus-visible {
+      outline: 2px solid rgba(255,255,255,.58);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #contact-options .modal-card { animation: none; }
+      #contact-options .close-button,
+      .contact-option { transition: none; }
+    }
+
+    .request-form { display: grid; gap: 11px; }
+
+    .request-form input, .request-form textarea {
+      width: 100%;
+      border: 1px solid #414247;
+      border-radius: 7px;
+      outline: none;
+      background: #111214;
+      color: #f4f4f5;
+      font-size: 13px;
+    }
+
+    .request-form input { height: 43px; padding: 0 12px; }
+    .request-form textarea { min-height: 104px; padding: 12px; resize: vertical; }
+
+    .request-form input:focus, .request-form textarea:focus {
+      border-color: #9a9ba1;
+      box-shadow: 0 0 0 3px rgba(210,212,220,.1);
+    }
+
+    .request-form input::placeholder, .request-form textarea::placeholder { color: #77787e; }
+
+    .form-status {
+      min-height: 0;
+      color: #ff9696;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .form-status:empty { display: none; }
+    .form-status.success { color: #79d8a4; }
+
+    .submit-button {
+      min-height: 43px;
+      border: 1px solid #58595e;
+      border-radius: 7px;
+      background: linear-gradient(#38393d, #292a2e);
+      color: #f4f4f5;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .submit-button:hover { background: #414247; }
+    .submit-button:disabled { cursor: wait; opacity: .65; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+      .laptop-art { animation: none !important; }
+      .landing-topbar a,
+      .landing-request,
+      .landing-request kbd { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-background" aria-hidden="true">
+    <canvas id="loginTunnel"></canvas>
+  </div>
+  <div class="page-shade" aria-hidden="true"></div>
+  <main id="top">
+    <div class="reference-scene">
+      <nav class="landing-topbar" aria-label="Main navigation">
+        <span class="landing-home" aria-hidden="true"><img src="logo.jpeg" alt=""></span>
+        <div class="landing-nav-links">
+          <a class="landing-nav-link" href="#about">About</a>
+          <a class="landing-nav-link" href="#contact-options" id="contactHint">Contact</a>
+        </div>
+        <a class="landing-login" href="/login">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 11.25A2.25 2.25 0 0 0 9.75 13.5c0 3.1-.48 5.79-1.5 8.25"/>
+            <path d="M16.5 13.5v-.75a4.5 4.5 0 0 0-9 0c0 3.72-.93 6.48-2.25 8.25"/>
+            <path d="M19.5 14.25v-1.5a7.5 7.5 0 0 0-15 0v.75"/>
+            <path d="M12 16.5c0 2.2-.24 4.2-.75 6"/>
+            <path d="M15.75 15.75c-.12 2.13-.45 4.38-1.12 6.75"/>
+            <path d="M8.25 15.75c-.24 1.94-.69 3.72-1.5 5.25"/>
+          </svg>
+          <span>Login</span>
+        </a>
+      </nav>
+      <div class="landing-copy">
+        <p class="landing-eyebrow">INDEPENDENT MARKET RESEARCH</p>
+        <h1 class="landing-title">The definitive research tool<br>for systematic investors.</h1>
+        <a class="landing-request" href="#request-access" id="requestHint">
+          <span>Press</span><kbd>Q</kbd><span>anytime to request access</span>
+        </a>
+      </div>
+      <div class="laptop-art">
+        <img src="landing-laptop.png" width="1426" height="768" fetchpriority="high" alt="Laptop displaying the Pleromics dashboard">
+      </div>
+    </div>
+  </main>
+
+  <section class="about-page" id="about" aria-labelledby="aboutTitle">
+    <div class="about-shell">
+      <nav class="about-nav" aria-label="About navigation">
+        <a href="#top">← Back to landing</a>
+        <a href="/login">Dashboard login →</a>
+      </nav>
+      <p class="about-kicker">Pleromic Capital / About</p>
+      <h1 id="aboutTitle">Less noise.<br>More room to think.</h1>
+      <p class="about-intro">Pleromics is an independent research tool that brings important company developments into focus. It helps you decide what deserves a closer look, while the research and decisions stay in your hands.</p>
+      <div class="about-principles">
+        <article class="about-principle">
+          <h2>One clear purpose</h2>
+          <p>Transform market complexity into clarity.</p>
+        </article>
+        <article class="about-principle">
+          <h2>Keep the context</h2>
+          <p>A research lead is a place to begin, not a conclusion on its own.</p>
+        </article>
+        <article class="about-principle">
+          <h2>Leave the call to you</h2>
+          <p>No automatic trades and no promises about what happens next.</p>
+        </article>
+      </div>
+      <p class="about-signoff">A small tool, with a specific job: make the next step in your research clearer.</p>
+    </div>
+  </section>
+
+  <div class="modal" id="contact-options" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="modal-card">
+      <div class="modal-heading">
+        <div class="contact-title">
+          <img src="/docs/logo.jpeg" alt="" aria-hidden="true">
+          <h2 id="contactTitle">Contact us</h2>
+        </div>
+        <button class="close-button" id="closeContact" type="button" aria-label="Close contact options">×</button>
+      </div>
+      <p class="modal-copy">Choose how you’d like to get in touch.</p>
+      <nav class="contact-options" aria-label="Contact options">
+        <a class="contact-option" href="https://x.com/pleromics" target="_blank" rel="noopener noreferrer">
+          <span class="contact-option-text">
+            <span class="contact-option-name">X / Twitter</span>
+            <span class="contact-option-detail">@pleromics</span>
+          </span>
+          <span class="contact-option-icon"><img class="x-icon" src="/docs/twit.png" alt="" aria-hidden="true"></span>
+          <span class="contact-option-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="contact-option" href="https://discord.gg/fGaje7478P" target="_blank" rel="noopener noreferrer">
+          <span class="contact-option-text">
+            <span class="contact-option-name">Discord</span>
+            <span class="contact-option-detail">Join the community</span>
+          </span>
+          <span class="contact-option-icon"><img class="discord-icon" src="/docs/tele.png" alt="" aria-hidden="true"></span>
+          <span class="contact-option-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="contact-option" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=norpely%40pleromics.com" target="_blank" rel="noopener noreferrer">
+          <span class="contact-option-text">
+            <span class="contact-option-name">Email</span>
+            <span class="contact-option-detail">norpely@pleromics.com</span>
+          </span>
+          <span class="contact-option-icon">
+            <svg class="email-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+          </span>
+          <span class="contact-option-arrow" aria-hidden="true">↗</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="modal" id="request-access" role="dialog" aria-modal="true" aria-labelledby="requestTitle">
+    <div class="modal-card">
+      <div class="modal-heading">
+        <h2 id="requestTitle">Request access</h2>
+        <button class="close-button" id="closeRequest" type="button" aria-label="Close request form">×</button>
+      </div>
+      <p class="modal-copy">Tell us a little about yourself. We’ll review your request and follow up by email.</p>
+      <form class="request-form" id="requestForm">
+        <input id="requestName" name="name" autocomplete="name" placeholder="Full name" required>
+        <input id="requestEmail" name="email" type="email" autocomplete="email" placeholder="Email address" required>
+        <textarea id="requestMessage" name="message" placeholder="Your investment background and intended use case" required></textarea>
+        <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
+        <button class="submit-button" id="submitRequest" type="submit">Submit request</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('loginTunnel');
+      const context = canvas && canvas.getContext('2d', { alpha: false });
+      if (!canvas || !context) return;
+
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const tileSize = 0.82;
+      const cameraDistance = 2.1;
+      const depthCount = 80;
+      let width = 0;
+      let height = 0;
+      let pixelRatio = 1;
+      let travel = 0;
+      let elapsed = 0;
+      let lastFrame = 0;
+      let animationFrame = 0;
+      let scrollResumeTimeout = 0;
+      let stars = [];
+      let meteors = [];
+      let meteorSeed = Math.floor(Math.random() * 2147483646) + 1;
+      let nextMeteorAt = 2.5 + Math.random() * 2;
+
+      const randomMeteor = () => {
+        meteorSeed = (meteorSeed * 16807) % 2147483647;
+        return (meteorSeed - 1) / 2147483646;
+      };
+
+      const createMeteor = (startTime) => {
+        const direction = randomMeteor() < 0.5 ? -1 : 1;
+        const speed = 0.36 + randomMeteor() * 0.34;
+        const duration = 0.38 + randomMeteor() * 0.3;
+        const distance = speed * duration;
+        const horizontalSpan = distance * Math.min(width, height) / width;
+        const startX = direction > 0
+          ? 0.025 + randomMeteor() * (0.95 - horizontalSpan)
+          : 0.025 + horizontalSpan + randomMeteor() * (0.95 - horizontalSpan);
+        return {
+          startTime,
+          startX,
+          startY: 0.025 + randomMeteor() * 0.19,
+          direction,
+          distance,
+          duration,
+          slope: 0.16 + randomMeteor() * 0.58,
+          tailLength: 0.1 + randomMeteor() * 0.3,
+          opacity: 0.55 + randomMeteor() * 0.35,
+          lineWidth: 0.6 + randomMeteor() * 0.9,
+          sparkle: randomMeteor() < 0.22,
+          sparkleSize: 0.0015 + randomMeteor() * 0.002,
+          sparklePhase: randomMeteor() * Math.PI * 2
+        };
+      };
+
+      const createStars = () => {
+        let seed = 48271;
+        const random = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        const count = Math.min(150, Math.max(55, Math.round((width * height) / 14000)));
+        const horizon = height * (width <= 600 ? 0.24 : 0.43);
+        stars = Array.from({ length: count }, () => ({
+          x: random() * width,
+          y: random() * (horizon + height * 0.035),
+          radius: 0.35 + random() * 0.7,
+          opacity: 0.2 + random() * 0.38,
+          phase: random() * Math.PI * 2,
+          twinkle: 0.3 + random() * 0.55
+        }));
+      };
+
+      const surfaceHeight = (x, z) => {
+        const warpedX = x
+          + Math.sin(z * 0.14 + x * 0.05) * 1.8
+          + Math.sin(z * 0.37 - x * 0.12) * 0.55;
+        const warpedZ = z
+          + Math.sin(x * 0.16 + z * 0.09) * 2.1
+          + Math.cos(x * 0.31 - z * 0.18) * 0.65;
+        return 1.7 * (0.48 * Math.sin(warpedZ * 0.19 + warpedX * 0.16)
+          + 0.26 * Math.sin(warpedZ * 0.39 - warpedX * 0.22)
+          + 0.12 * Math.cos(warpedZ * 0.74 + warpedX * 0.32)
+          + 0.16 * Math.sin(warpedZ * 0.11 - warpedX * 0.38));
+      };
+
+      const surfaceElevation = (x, cameraZ) => {
+        const transitionDepth = 11
+          + Math.sin(x * 0.19 + elapsed * 0.34) * 1.1
+          + Math.sin(x * 0.31 - elapsed * 0.23) * 0.45;
+        const blendPosition = Math.max(0, Math.min(1, (cameraZ - (transitionDepth - 3)) / 6));
+        const blend = blendPosition * blendPosition * (3 - 2 * blendPosition);
+        const ripple = Math.sin(blendPosition * Math.PI * 5 + elapsed * 1.15 + x * 0.32)
+          * Math.sin(blendPosition * Math.PI) * 0.16;
+        return surfaceHeight(x, cameraZ + travel) * (1 - blend * 0.32) + ripple;
+      };
+
+      const project = (x, z) => {
+        const mobile = width <= 600;
+        const focalLength = Math.min(width, height) * (mobile ? 1.2 : 1.05);
+        const distance = z + cameraDistance;
+        const scale = focalLength / distance;
+        const elevation = surfaceElevation(x, z);
+        return [
+          width / 2 + x * scale,
+          height * (mobile ? 0.24 : 0.43)
+            + height * (mobile ? 1.8 : 1.65) / distance
+            - elevation * scale * (mobile ? 0.74 : 0.62)
+        ];
+      };
+
+      const drawLine = (points) => {
+        context.beginPath();
+        points.forEach(([x, z], index) => {
+          const [screenX, screenY] = project(x, z);
+          if (index === 0) context.moveTo(screenX, screenY);
+          else context.lineTo(screenX, screenY);
+        });
+        context.stroke();
+      };
+
+      const drawTile = (column, near, far, opacity) => {
+        const start = column * tileSize;
+        const end = start + tileSize;
+        context.beginPath();
+        const corners = [
+          project(start, near),
+          project(end, near),
+          project(end, far),
+          project(start, far)
+        ];
+        corners.forEach(([x, y], index) => {
+          if (index === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        });
+        context.closePath();
+        context.fillStyle = 'rgba(170, 170, 170, ' + opacity + ')';
+        context.fill();
+      };
+
+      const draw = () => {
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        context.fillStyle = '#090909';
+        context.fillRect(0, 0, width, height);
+
+        const mobile = width <= 600;
+        const focalLength = Math.min(width, height) * (mobile ? 1.2 : 1.05);
+        const horizon = height * (mobile ? 0.24 : 0.43);
+
+        for (const star of stars) {
+          const shimmer = 1 - star.twinkle
+            + star.twinkle * (0.5 + 0.5 * Math.sin(elapsed * 0.8 + star.phase));
+          context.beginPath();
+          context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+          context.fillStyle = 'rgba(225, 225, 225, ' + (star.opacity * shimmer) + ')';
+          context.fill();
+        }
+
+        while (elapsed >= nextMeteorAt) {
+          meteors.push(createMeteor(nextMeteorAt));
+          nextMeteorAt += 2.5 + randomMeteor() * 2;
+        }
+        meteors = meteors.filter(meteor => elapsed - meteor.startTime < meteor.duration);
+        for (const meteor of meteors) {
+          const progress = (elapsed - meteor.startTime) / meteor.duration;
+          const distance = meteor.distance * Math.min(width, height);
+          const startX = meteor.startX * width;
+          const startY = meteor.startY * height;
+          const headX = startX + meteor.direction * distance * progress;
+          const headY = startY + distance * meteor.slope * progress;
+          const tailX = headX - meteor.direction * distance * meteor.tailLength;
+          const tailY = headY - distance * meteor.slope * meteor.tailLength;
+          const fade = Math.min(1, progress * 8, (1 - progress) * 5);
+          const meteorTrail = context.createLinearGradient(tailX, tailY, headX, headY);
+          meteorTrail.addColorStop(0, 'rgba(225, 225, 225, 0)');
+          meteorTrail.addColorStop(1, 'rgba(225, 225, 225, ' + (meteor.opacity * fade) + ')');
+          context.beginPath();
+          context.moveTo(tailX, tailY);
+          context.lineTo(headX, headY);
+          context.strokeStyle = meteorTrail;
+          context.lineWidth = meteor.lineWidth;
+          context.lineCap = 'round';
+          context.stroke();
+
+          if (meteor.sparkle) {
+            const pulse = 0.55 + 0.45 * Math.sin(elapsed * 24 + meteor.sparklePhase);
+            const sparkleRadius = meteor.sparkleSize * Math.min(width, height);
+            const sparkle = context.createRadialGradient(headX, headY, 0, headX, headY, sparkleRadius * 3);
+            sparkle.addColorStop(0, 'rgba(242, 242, 242, ' + (0.28 * pulse * fade) + ')');
+            sparkle.addColorStop(1, 'rgba(242, 242, 242, 0)');
+            context.beginPath();
+            context.arc(headX, headY, sparkleRadius * 3, 0, Math.PI * 2);
+            context.fillStyle = sparkle;
+            context.fill();
+            context.beginPath();
+            context.arc(headX, headY, sparkleRadius * 0.55, 0, Math.PI * 2);
+            context.fillStyle = 'rgba(255, 255, 255, ' + (0.7 * pulse * fade) + ')';
+            context.fill();
+          }
+        }
+
+        for (let depth = 0; depth < depthCount; depth++) {
+          const near = -0.7 + depth * tileSize - travel;
+          const far = near + tileSize;
+          if (near + cameraDistance < 0.45) continue;
+          const fade = Math.exp(-Math.max(0, near) * 0.11);
+          const extent = (width * 0.5 + tileSize * 2) * (far + cameraDistance) / focalLength;
+          const firstColumn = Math.floor(-extent / tileSize);
+          const lastColumn = Math.ceil(extent / tileSize);
+
+          for (let column = firstColumn; column < lastColumn; column++) {
+            const centerX = (column + 0.5) * tileSize;
+            const elevation = surfaceElevation(centerX, (near + far) * 0.5);
+            const shade = (0.026 + Math.max(0, elevation) * 0.055
+              + (Math.abs(depth + column) % 2 === 0 ? 0.009 : 0));
+            drawTile(column, near, far, shade * fade * (mobile ? 1.7 : 1));
+          }
+
+          context.strokeStyle = 'rgba(190, 190, 190, ' + ((mobile ? 0.36 : 0.3) * fade) + ')';
+          context.lineWidth = mobile ? 0.9 : 0.75;
+          const rowPoints = [];
+          for (let column = firstColumn; column <= lastColumn; column++) {
+            rowPoints.push([column * tileSize, near]);
+          }
+          drawLine(rowPoints);
+          for (let column = firstColumn; column <= lastColumn; column++) {
+            const x = column * tileSize;
+            drawLine([[x, near], [x, far]]);
+          }
+        }
+      };
+
+      const resize = () => {
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        createStars();
+        draw();
+      };
+
+      const animate = (timestamp) => {
+        if (lastFrame) {
+          const delta = Math.min(timestamp - lastFrame, 50);
+          travel += delta * 0.00034776;
+          elapsed += delta / 1000;
+        }
+        lastFrame = timestamp;
+        draw();
+        animationFrame = window.requestAnimationFrame(animate);
+      };
+
+      const stop = () => {
+        if (animationFrame) window.cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+        lastFrame = 0;
+      };
+
+      const start = () => {
+        if (motionPreference.matches || document.hidden || animationFrame
+          || document.querySelector('.modal.open')) {
+          draw();
+          return;
+        }
+        animationFrame = window.requestAnimationFrame(animate);
+      };
+
+      window.addEventListener('resize', resize, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop();
+        else start();
+      });
+      document.addEventListener('modalstatechange', () => {
+        if (document.querySelector('.modal.open')) stop();
+        else start();
+      });
+      const handleMotionChange = () => {
+        stop();
+        start();
+      };
+      const pauseForScroll = () => {
+        stop();
+        window.clearTimeout(scrollResumeTimeout);
+        scrollResumeTimeout = window.setTimeout(() => {
+          scrollResumeTimeout = 0;
+          start();
+        }, 180);
+      };
+      const pauseForScrollTransition = () => {
+        window.clearTimeout(scrollResumeTimeout);
+        scrollResumeTimeout = 0;
+        stop();
+      };
+      const resumeAfterScrollTransition = () => {
+        window.clearTimeout(scrollResumeTimeout);
+        scrollResumeTimeout = window.setTimeout(() => {
+          scrollResumeTimeout = 0;
+          start();
+        }, 180);
+      };
+      if (motionPreference.addEventListener) motionPreference.addEventListener('change', handleMotionChange);
+      else motionPreference.addListener(handleMotionChange);
+
+      resize();
+      start();
+      window.addEventListener('scroll', pauseForScroll, { passive: true });
+      document.addEventListener('landing-scroll-transition-start', pauseForScrollTransition);
+      document.addEventListener('landing-scroll-transition-end', resumeAfterScrollTransition);
+    })();
+
+    (() => {
+      const laptop = document.querySelector('.laptop-art');
+      const landing = document.getElementById('top');
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (!laptop || !landing || CSS.supports('animation-timeline: view()')) return;
+
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        if (motionPreference.matches) {
+          laptop.style.removeProperty('transform');
+          laptop.style.removeProperty('opacity');
+          return;
+        }
+
+        const distance = Math.max(1, landing.getBoundingClientRect().height * 0.9);
+        const progress = Math.max(0, Math.min(1, window.scrollY / distance));
+        const sceneWidth = laptop.parentElement.getBoundingClientRect().width;
+        laptop.style.transform = `perspective(850px) rotateX(${26 * progress}deg) scale(${1 - 0.06 * progress}) translateY(${-sceneWidth * 0.02 * progress}px)`;
+        laptop.style.opacity = String(1 - progress);
+      };
+      const scheduleUpdate = () => {
+        if (!frame) frame = window.requestAnimationFrame(update);
+      };
+
+      window.addEventListener('scroll', scheduleUpdate, { passive: true });
+      window.addEventListener('resize', scheduleUpdate, { passive: true });
+      if (motionPreference.addEventListener) motionPreference.addEventListener('change', scheduleUpdate);
+      else motionPreference.addListener(scheduleUpdate);
+      update();
+    })();
+
+    (() => {
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const links = document.querySelectorAll('a[href="#about"], a[href="#top"]');
+      let frame = 0;
+
+      const cancelScroll = () => {
+        if (!frame) return;
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+        document.dispatchEvent(new Event('landing-scroll-transition-end'));
+      };
+
+      links.forEach(link => {
+        link.addEventListener('click', event => {
+          if (motionPreference.matches || event.button !== 0 || event.metaKey
+            || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+          const target = document.getElementById(link.hash.slice(1));
+          if (!target) return;
+
+          event.preventDefault();
+          cancelScroll();
+          document.dispatchEvent(new Event('landing-scroll-transition-start'));
+          const startY = window.scrollY;
+          const targetY = startY + target.getBoundingClientRect().top;
+          if (window.location.hash) {
+            window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+          }
+
+          const startTime = window.performance.now();
+          const duration = 650;
+          const step = timestamp => {
+            const progress = Math.min(1, (timestamp - startTime) / duration);
+            const eased = progress * progress * (3 - 2 * progress);
+            window.scrollTo({
+              top: startY + (targetY - startY) * eased,
+              behavior: 'instant'
+            });
+            if (progress < 1) frame = window.requestAnimationFrame(step);
+            else {
+              frame = 0;
+              document.dispatchEvent(new Event('landing-scroll-transition-end'));
+            }
+          };
+          frame = window.requestAnimationFrame(step);
+        });
+      });
+
+      window.addEventListener('wheel', cancelScroll, { passive: true });
+      window.addEventListener('touchstart', cancelScroll, { passive: true });
+      window.addEventListener('popstate', cancelScroll);
+      window.addEventListener('keydown', event => {
+        if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
+          cancelScroll();
+        }
+      }, true);
+    })();
+
+    const requestModal = document.getElementById('request-access');
+    const contactModal = document.getElementById('contact-options');
+    const contactHint = document.getElementById('contactHint');
+    const requestForm = document.getElementById('requestForm');
+    const requestName = document.getElementById('requestName');
+    const formStatus = document.getElementById('formStatus');
+    const submitRequest = document.getElementById('submitRequest');
+
+    function openRequestModal(event) {
+      if (event) event.preventDefault();
+      requestModal.classList.add('open');
+      notifyModalStateChange();
+      formStatus.textContent = '';
+      formStatus.classList.remove('success');
+      window.setTimeout(() => requestName.focus(), 0);
+    }
+
+    function closeRequestModal() {
+      requestModal.classList.remove('open');
+      notifyModalStateChange();
+    }
+
+    function openContactModal(event) {
+      event.preventDefault();
+      contactModal.classList.add('open');
+      notifyModalStateChange();
+      contactModal.querySelector('.contact-option').focus();
+    }
+
+    function closeContactModal() {
+      contactModal.classList.remove('open');
+      notifyModalStateChange();
+      contactHint.focus();
+    }
+
+    function notifyModalStateChange() {
+      document.dispatchEvent(new Event('modalstatechange'));
+    }
+
+    document.getElementById('requestHint').addEventListener('click', openRequestModal);
+    document.getElementById('closeRequest').addEventListener('click', closeRequestModal);
+    requestModal.addEventListener('click', event => {
+      if (event.target === requestModal) closeRequestModal();
+    });
+    contactHint.addEventListener('click', openContactModal);
+    document.getElementById('closeContact').addEventListener('click', closeContactModal);
+    contactModal.addEventListener('click', event => {
+      if (event.target === contactModal) closeContactModal();
+    });
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      const isEditing = target instanceof HTMLElement
+        && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+      if (event.key === 'Escape' && contactModal.classList.contains('open')) {
+        closeContactModal();
+      } else if (event.key === 'Escape' && requestModal.classList.contains('open')) {
+        closeRequestModal();
+      } else if (event.key.toLowerCase() === 'q' && !event.repeat
+        && !event.ctrlKey && !event.metaKey && !event.altKey && !isEditing
+        && !requestModal.classList.contains('open') && !contactModal.classList.contains('open')) {
+        openRequestModal(event);
+      }
+    });
+
+    requestForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      formStatus.textContent = '';
+      formStatus.classList.remove('success');
+      submitRequest.disabled = true;
+      submitRequest.textContent = 'Sending...';
+
+      const formData = new FormData(requestForm);
+      try {
+        const response = await fetch('/api/send-access-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: formData.get('name'),
+            email: formData.get('email'),
+            message: formData.get('message'),
+            source: 'Landing page'
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || 'Could not submit your request. Please try again.');
+        }
+        formStatus.textContent = 'Request received. We’ll be in touch by email.';
+        formStatus.classList.add('success');
+        requestForm.reset();
+      } catch (error) {
+        formStatus.textContent = error.message || 'Network error. Please try again.';
+      } finally {
+        submitRequest.disabled = false;
+        submitRequest.textContent = 'Submit request';
+      }
+    });
+  </script>
+</body>
+</html>
