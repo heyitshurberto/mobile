@@ -4720,6 +4720,7 @@ const renderLoginPage = () => `
   <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+    @keyframes login-card-fade-in { from { opacity: 0; } to { opacity: 1; } }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       height: 100%;
@@ -5024,6 +5025,7 @@ const renderLoginPage = () => `
     .is-leaving .login-to-landing-transition { opacity: 1; }
     @media (prefers-reduced-motion: reduce) {
       .login-to-landing-transition { transition: none; }
+      .container { animation: none !important; }
     }
     .login-home-link {
       position: fixed;
@@ -5064,6 +5066,7 @@ const renderLoginPage = () => `
       width: 100%;
       text-align: center;
       transition: background 0.3s ease, color 0.3s ease;
+      animation: login-card-fade-in 360ms cubic-bezier(.22,.61,.36,1) both;
     }
     @media (max-width: 480px) {
       .container {
