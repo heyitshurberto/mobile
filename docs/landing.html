@@ -432,7 +432,8 @@
     @media (max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse) {
       .login-background {
         inset: 0 0 auto;
-        height: 100svh;
+        height: 100vh;
+        height: 100dvh;
       }
 
       #loginTunnel {
@@ -1205,10 +1206,12 @@
       const resize = () => {
         const bounds = canvas.getBoundingClientRect();
         const nextWidth = bounds.width;
-        const nextHeight = bounds.height;
         const mobileViewport = window.matchMedia(
           '(max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse)'
         ).matches;
+        const nextHeight = mobileViewport && nextWidth === width && height > 0
+          ? height
+          : bounds.height;
         const nextPixelRatio = Math.min(window.devicePixelRatio || 1, mobileViewport ? 1.25 : 1.5);
         const nextDepthCount = mobileViewport ? 56 : 80;
         if (nextWidth === width && nextHeight === height
