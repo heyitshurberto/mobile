@@ -5928,7 +5928,7 @@ const renderLoginPage = () => `
   </div>
   <div class="login-to-landing-transition" aria-hidden="true"></div>
   <div class="container" id="loginContainer">
-    <a class="login-home-link" href="/landing.html" aria-label="Return to the landing page">
+    <a class="login-home-link" href="/" aria-label="Return to the landing page">
       <img src="/docs/logo.jpeg" alt="">
     </a>
     <div style="position: absolute; top: 15px; right: 15px; display: flex; gap: 12px; align-items: center;">
@@ -10688,6 +10688,10 @@ app.get('/admin/codes', (req, res) => {
 });
 
 // ============ END EMAIL AUTHENTICATION ROUTES ============
+
+app.get('/landing.html', (req, res) => {
+  res.redirect(301, '/');
+});
 
 app.get('/', (req, res) => {
   const { sid } = parseCookies(req.headers.cookie || '');
