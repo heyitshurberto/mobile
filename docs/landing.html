@@ -429,6 +429,19 @@
       height: 100%;
     }
 
+    @media (max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse) {
+      .login-background {
+        inset: 0 0 auto;
+        height: 100svh;
+      }
+
+      #loginTunnel {
+        position: absolute;
+        inset: 0 auto auto 0;
+        height: 100%;
+      }
+    }
+
     .page-shade {
       position: fixed;
       inset: 0;
@@ -966,7 +979,7 @@
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       const tileSize = 0.82;
       const cameraDistance = 2.1;
-      const depthCount = 80;
+      let depthCount = 80;
       let width = 0;
       let height = 0;
       let pixelRatio = 1;
@@ -1190,9 +1203,21 @@
       };
 
       const resize = () => {
-        pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
-        width = window.innerWidth;
-        height = window.innerHeight;
+        const bounds = canvas.getBoundingClientRect();
+        const nextWidth = bounds.width;
+        const nextHeight = bounds.height;
+        const mobileViewport = window.matchMedia(
+          '(max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse)'
+        ).matches;
+        const nextPixelRatio = Math.min(window.devicePixelRatio || 1, mobileViewport ? 1.25 : 1.5);
+        const nextDepthCount = mobileViewport ? 56 : 80;
+        if (nextWidth === width && nextHeight === height
+          && nextPixelRatio === pixelRatio && nextDepthCount === depthCount) return;
+
+        pixelRatio = nextPixelRatio;
+        width = nextWidth;
+        height = nextHeight;
+        depthCount = nextDepthCount;
         canvas.width = Math.round(width * pixelRatio);
         canvas.height = Math.round(height * pixelRatio);
         createStars();
