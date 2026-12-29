@@ -232,6 +232,10 @@
     .request-desktop-copy { display: contents; }
     .request-mobile-copy { display: none; }
 
+    @media (max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse) {
+      .laptop-art { animation: none; }
+    }
+
     .landing-request kbd {
       display: inline-grid;
       min-width: 1.35cqw;
@@ -298,7 +302,7 @@
       }
 
       .landing-eyebrow {
-        font-size: 10px;
+        font-size: 9px;
         letter-spacing: .1em;
       }
 
@@ -1254,7 +1258,10 @@
       const laptop = document.querySelector('.laptop-art');
       const landing = document.getElementById('top');
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if (!laptop || !landing || CSS.supports('animation-timeline: view()')) return;
+      const useMobileScrollAnimation = window.matchMedia(
+        '(max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse)'
+      ).matches;
+      if (!laptop || !landing || (CSS.supports('animation-timeline: view()') && !useMobileScrollAnimation)) return;
 
       let frame = 0;
       const update = () => {
