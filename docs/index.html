@@ -4577,12 +4577,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             // Use live quote data if available, otherwise fall back to stored percentages
                             const highest = parseFloat(quoteData.highest || stock.highest5Day || stock.price);
                             const lowest = parseFloat(quoteData.lowest || stock.lowest5Day || stock.price);
-                            let highPercent = ((highest - alertPrice) / alertPrice) * 100;
-                            const lowPercent = ((alertPrice - lowest) / alertPrice) * 100;
-                            if (isShort) {
-                                // For shorts, an upward move is a loss, so keep the sign negative.
-                                highPercent = -highPercent;
-                            }
+                            const directionSign = isShort ? -100 : 100;
+                            const highPercent = ((highest - alertPrice) / alertPrice) * directionSign;
+                            const lowPercent = ((lowest - alertPrice) / alertPrice) * directionSign;
                             peakPercent = Math.abs(highPercent) >= Math.abs(lowPercent) ? highPercent : lowPercent;
                         }
                         
@@ -4699,8 +4696,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             const storedHigh = parseFloat(stock.highest5Day || stock.price);
                             const storedLow = parseFloat(stock.lowest5Day || stock.price);
                             let storedHighPercent = alertPrice > 0 ? ((storedHigh - alertPrice) / alertPrice) * 100 : 0;
-                            const storedLowPercent = alertPrice > 0 ? ((alertPrice - storedLow) / alertPrice) * 100 : 0;
-                            if (isShortPos) storedHighPercent = -storedHighPercent;
+                            const directionSign = isShortPos ? -1 : 1;
+                            storedHighPercent *= directionSign;
+                            const storedLowPercent = alertPrice > 0 ? ((storedLow - alertPrice) / alertPrice) * 100 * directionSign : 0;
                             if (Math.abs(storedHighPercent) >= Math.abs(storedLowPercent)) {
                                 peakPrice = storedHigh.toFixed(2);
                                 peakPercent = storedHighPercent;
@@ -4714,8 +4712,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             const storedHigh = parseFloat(stock.highest5Day || stock.price);
                             const storedLow = parseFloat(stock.lowest5Day || stock.price);
                             let storedHighPercent = alertPrice > 0 ? ((storedHigh - alertPrice) / alertPrice) * 100 : 0;
-                            const storedLowPercent = alertPrice > 0 ? ((alertPrice - storedLow) / alertPrice) * 100 : 0;
-                            if (isShortPos) storedHighPercent = -storedHighPercent;
+                            const directionSign = isShortPos ? -1 : 1;
+                            storedHighPercent *= directionSign;
+                            const storedLowPercent = alertPrice > 0 ? ((storedLow - alertPrice) / alertPrice) * 100 * directionSign : 0;
                             if (Math.abs(storedHighPercent) >= Math.abs(storedLowPercent)) {
                                 peakPrice = storedHigh.toFixed(2);
                                 peakPercent = storedHighPercent;
@@ -4727,9 +4726,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             // Live updates for active alerts
                             const highest = parseFloat(quoteData.highest || stock.highest5Day || stock.price);
                             const lowest = parseFloat(quoteData.lowest || stock.lowest5Day || stock.price);
-                            let highestPercent = alertPrice > 0 ? ((highest - alertPrice) / alertPrice) * 100 : 0;
-                            const lowestPercent = alertPrice > 0 ? ((alertPrice - lowest) / alertPrice) * 100 : 0;
-                            if (isShortPos) highestPercent = -highestPercent;
+                            const directionSign = isShortPos ? -1 : 1;
+                            const highestPercent = alertPrice > 0 ? ((highest - alertPrice) / alertPrice) * 100 * directionSign : 0;
+                            const lowestPercent = alertPrice > 0 ? ((lowest - alertPrice) / alertPrice) * 100 * directionSign : 0;
                             if (Math.abs(highestPercent) >= Math.abs(lowestPercent)) {
                                 peakPrice = highest.toFixed(2);
                                 peakPercent = highestPercent;
