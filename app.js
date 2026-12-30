@@ -6199,8 +6199,9 @@ const renderLoginPage = () => `
           }
         }
 
+        const gridTravel = travel % tileSize;
         for (let depth = 0; depth < depthCount; depth++) {
-          const near = -0.7 + depth * tileSize - travel;
+          const near = -0.7 + depth * tileSize - gridTravel;
           const far = near + tileSize;
           if (near + cameraDistance < 0.45) continue;
           const fade = Math.exp(-Math.max(0, near) * 0.11);
