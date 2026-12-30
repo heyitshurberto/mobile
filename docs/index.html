@@ -3230,18 +3230,14 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
-        #loading-bar {
-            animation: loading-bar-sweep 1.4s ease-in-out infinite alternate;
-        }
-
         @keyframes loading-logo-fade-in {
-            from { opacity: 0; }
-            to { opacity: 1; }
+            from { opacity: 0; transform: scale(.96); }
+            to { opacity: 1; transform: scale(1); }
         }
 
-        @keyframes loading-bar-sweep {
-            from { transform: translateX(-100%); }
-            to { transform: translateX(2500%); }
+        @keyframes loading-logo-breathe {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: .88; transform: scale(.985); }
         }
 
         @media (max-width: 768px) {
@@ -3924,10 +3920,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </head>
 <body>
         <div id="loading-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 103%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff; z-index: 99999; transition: opacity 0.4s ease; opacity: 1; backdrop-filter: blur(8px);">
-            <img id="loading-logo" src="logo.jpeg" alt="Pleromic Capital" width="48" height="48" fetchpriority="high" decoding="sync" style="width: 48px; height: 48px; object-fit: contain; margin-bottom: 15px; opacity: 0; animation: loading-logo-fade-in 180ms ease-out 30ms forwards; transition: opacity 0.15s ease; filter: none;">
-            <div id="loading-bar-container" style="width: 200px; height: 2px; background: rgba(0, 0, 0, 0.1); border-radius: 1px; overflow: hidden; transition: opacity 0.4s ease; opacity: 1;">
-                <div id="loading-bar" style="width: 4%; height: 100%; background: #000000; border-radius: 1px; transition: width 0.3s ease;"></div>
-            </div>
+            <img id="loading-logo" src="logo.jpeg" alt="Pleromic Capital" width="64" height="64" fetchpriority="high" decoding="sync" style="width: 64px; height: 64px; object-fit: contain; opacity: 0; animation: loading-logo-fade-in 180ms ease-out 30ms forwards; transition: opacity 0.15s ease; filter: none;">
         </div>
         <script>
             // Apply dark mode theme immediately to prevent flash
@@ -3937,18 +3930,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 const screen = document.getElementById('loading-screen');
                 if (screen) {
                     const logo = document.getElementById('loading-logo');
-                    const barContainer = document.getElementById('loading-bar-container');
-                    const bar = document.getElementById('loading-bar');
                     logo.addEventListener('animationend', () => {
-                        logo.style.animation = 'none';
+                        logo.style.animation = 'loading-logo-breathe 2.8s cubic-bezier(.4, 0, .2, 1) infinite alternate';
                         logo.style.opacity = '1';
                     }, { once: true });
                     
                     if (isDarkMode) {
                         screen.style.background = '#1a1a1a';
                         if (logo) logo.style.filter = 'invert(1)';
-                        if (barContainer) barContainer.style.background = 'rgba(255, 255, 255, 0.1)';
-                        if (bar) bar.style.background = '#ffffff';
                     }
                 }
             })();
@@ -3960,19 +3949,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 const darkModeEnabled = savedTheme === 'dark';
                 const screen = document.getElementById('loading-screen');
                 const logo = document.getElementById('loading-logo');
-                const barContainer = document.getElementById('loading-bar-container');
-                const bar = document.getElementById('loading-bar');
                 
                 if (darkModeEnabled) {
                     screen.style.background = '#1a1a1a';
                     logo.style.filter = 'invert(1)';
-                    barContainer.style.background = 'rgba(255, 255, 255, 0.1)';
-                    bar.style.background = '#ffffff';
                 } else {
                     screen.style.background = '#ffffff';
                     logo.style.filter = 'none';
-                    barContainer.style.background = 'rgba(0, 0, 0, 0.1)';
-                    bar.style.background = '#000000';
                 }
             }
             
@@ -3986,23 +3969,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 setTimeout(() => {
                     const screen = document.getElementById('loading-screen');
                     if (screen) {
-                        const bar = document.getElementById('loading-bar');
-                        bar.style.animation = 'none';
-                        bar.style.transform = 'none';
-                        bar.style.width = '100%';
+                        const logo = document.getElementById('loading-logo');
+                        if (logo) {
+                            logo.style.animation = 'none';
+                            logo.style.opacity = '0';
+                        }
                         setTimeout(() => {
-                            // Fade out the logo and progress bar.
-                            const logo = document.getElementById('loading-logo');
-                            const barContainer = document.getElementById('loading-bar-container');
-                            if (logo) logo.style.opacity = '0';
-                            if (barContainer) barContainer.style.opacity = '0';
-                            setTimeout(() => {
-                                screen.style.transition = 'opacity 0.6s ease-out';
-                                screen.style.opacity = '0';
-                                screen.style.pointerEvents = 'none';
-                                setTimeout(() => screen.remove(), 600);
-                            }, 150);
-                        }, 300);
+                            screen.style.transition = 'opacity 0.6s ease-out';
+                            screen.style.opacity = '0';
+                            screen.style.pointerEvents = 'none';
+                            setTimeout(() => screen.remove(), 600);
+                        }, 150);
                     }
                 }, delay);
             }
