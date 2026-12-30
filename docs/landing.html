@@ -430,7 +430,10 @@
     }
 
     @media (max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse) {
-      html { overflow-x: clip; }
+      html {
+        overflow-x: clip;
+        overscroll-behavior-y: none;
+      }
 
       .login-background {
         inset: 0 0 auto;
@@ -911,7 +914,7 @@
           <p>No automatic trades and no promises about what happens next.</p>
         </article>
       </div>
-      <p class="about-signoff">Do one thing well: surface the signal. Leave the decision to you.</p>
+      <p class="about-signoff">Do one thing well: bring the signal into focus.</p>
     </div>
   </section>
 
