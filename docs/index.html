@@ -3560,6 +3560,41 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
+        html.iphone,
+        html.iphone body {
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        html.iphone .stat-box > div:first-child,
+        html.iphone .stat-box > div:last-child,
+        html.iphone .stat-box > div:last-child *,
+        html.iphone #active-count,
+        html.iphone #active-count *,
+        html.iphone #pl-count,
+        html.iphone #last-update,
+        html.iphone #status,
+        html.iphone #status * {
+            font-size: 11px !important;
+            line-height: 1.2 !important;
+        }
+
+        html.iphone .alert-card {
+            margin-bottom: 6px !important;
+            padding: 5px !important;
+            font-size: 11px !important;
+            line-height: 1.2 !important;
+        }
+
+        html.iphone .alert-card * {
+            font-size: 11px !important;
+            line-height: 1.2 !important;
+        }
+
+        html.iphone .alert-card .alert-actions .link-button {
+            padding: 2px 5px !important;
+        }
+
         </style>
         <!-- Flatpickr for custom date picker -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -3880,7 +3915,9 @@ document.addEventListener('DOMContentLoaded', function() {
             try {
                 var ua = navigator.userAgent || navigator.vendor || '';
                 var isAndroid = /Android/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua);
+                var isIPhone = /iPhone|iPod/i.test(ua);
                 if (isAndroid) document.documentElement.classList.add('android');
+                if (isIPhone) document.documentElement.classList.add('iphone');
             } catch (e) { /* ignore */ }
         })();
         </script>
