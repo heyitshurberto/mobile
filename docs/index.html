@@ -137,6 +137,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Pleromic Capital">
     <meta name="theme-color" content="#1a1a1a">
+    <link rel="preload" as="image" href="logo.jpeg" fetchpriority="high">
     <!-- Google Font for modern look -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Crafty+Girls&display=swap" rel="stylesheet">
@@ -3192,12 +3193,6 @@ document.addEventListener('DOMContentLoaded', function() {
             #loading-screen {
                 transform: translateY(-5%) !important;
             }
-            #loading-symbol {
-                font-size: 18px !important;
-            }
-            #loading-text {
-                font-size: 13px !important;
-            }
         }
         @supports (-webkit-touch-callout: none) {
             @media (max-width: 768px) {
@@ -3237,6 +3232,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
         #loading-bar {
             animation: loading-bar-sweep 1.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes loading-logo-fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
         @keyframes loading-bar-sweep {
@@ -3923,9 +3923,8 @@ document.addEventListener('DOMContentLoaded', function() {
         </script>
 </head>
 <body>
-        <div id="loading-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 103%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff; z-index: 99999; transition: opacity 0.4s ease; font-family: 'Menlo', 'Monaco', monospace; opacity: 1; backdrop-filter: blur(8px);">
-            <div id="loading-symbol" style="font-size: 20px; color: #000000; letter-spacing: 0px; margin-bottom: 5px; margin-right: -7px; transition: opacity 0.4s ease; opacity: 1;">Ψ</div>
-            <div id="loading-text" style="font-size: 15px; color: #000000; letter-spacing: 1px; margin-bottom: 15px; transition: opacity 0.4s ease; opacity: 1;">Pleromic Capital</div>
+        <div id="loading-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 103%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff; z-index: 99999; transition: opacity 0.4s ease; opacity: 1; backdrop-filter: blur(8px);">
+            <img id="loading-logo" src="logo.jpeg" alt="Pleromic Capital" width="48" height="48" fetchpriority="high" decoding="sync" style="width: 48px; height: 48px; object-fit: contain; margin-bottom: 15px; opacity: 0; animation: loading-logo-fade-in 180ms ease-out 30ms forwards; transition: opacity 0.15s ease; filter: none;">
             <div id="loading-bar-container" style="width: 200px; height: 2px; background: rgba(0, 0, 0, 0.1); border-radius: 1px; overflow: hidden; transition: opacity 0.4s ease; opacity: 1;">
                 <div id="loading-bar" style="width: 4%; height: 100%; background: #000000; border-radius: 1px; transition: width 0.3s ease;"></div>
             </div>
@@ -3937,15 +3936,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 const isDarkMode = savedTheme === 'dark';
                 const screen = document.getElementById('loading-screen');
                 if (screen) {
-                    const symbol = screen.querySelector('div:first-child');
-                    const text = screen.querySelector('div:nth-child(2)');
-                    const barContainer = screen.querySelector('div:nth-child(3)');
+                    const logo = document.getElementById('loading-logo');
+                    const barContainer = document.getElementById('loading-bar-container');
                     const bar = document.getElementById('loading-bar');
+                    logo.addEventListener('animationend', () => {
+                        logo.style.animation = 'none';
+                        logo.style.opacity = '1';
+                    }, { once: true });
                     
                     if (isDarkMode) {
                         screen.style.background = '#1a1a1a';
-                        if (symbol) symbol.style.color = '#ffffff';
-                        if (text) text.style.color = '#ffffff';
+                        if (logo) logo.style.filter = 'invert(1)';
                         if (barContainer) barContainer.style.background = 'rgba(255, 255, 255, 0.1)';
                         if (bar) bar.style.background = '#ffffff';
                     }
@@ -3958,21 +3959,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 const savedTheme = localStorage.getItem('theme');
                 const darkModeEnabled = savedTheme === 'dark';
                 const screen = document.getElementById('loading-screen');
-                const symbol = screen.querySelector('div:first-child');
-                const text = screen.querySelector('div:nth-child(2)');
-                const barContainer = screen.querySelector('div:nth-child(3)');
+                const logo = document.getElementById('loading-logo');
+                const barContainer = document.getElementById('loading-bar-container');
                 const bar = document.getElementById('loading-bar');
                 
                 if (darkModeEnabled) {
                     screen.style.background = '#1a1a1a';
-                    symbol.style.color = '#ffffff';
-                    text.style.color = '#ffffff';
+                    logo.style.filter = 'invert(1)';
                     barContainer.style.background = 'rgba(255, 255, 255, 0.1)';
                     bar.style.background = '#ffffff';
                 } else {
                     screen.style.background = '#ffffff';
-                    symbol.style.color = '#000000';
-                    text.style.color = '#000000';
+                    logo.style.filter = 'none';
                     barContainer.style.background = 'rgba(0, 0, 0, 0.1)';
                     bar.style.background = '#000000';
                 }
@@ -3993,12 +3991,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         bar.style.transform = 'none';
                         bar.style.width = '100%';
                         setTimeout(() => {
-                            // Fade out elements with stagger
-                            const symbol = document.getElementById('loading-symbol');
-                            const text = document.getElementById('loading-text');
+                            // Fade out the logo and progress bar.
+                            const logo = document.getElementById('loading-logo');
                             const barContainer = document.getElementById('loading-bar-container');
-                            if (symbol) symbol.style.opacity = '0';
-                            if (text) text.style.opacity = '0';
+                            if (logo) logo.style.opacity = '0';
                             if (barContainer) barContainer.style.opacity = '0';
                             setTimeout(() => {
                                 screen.style.transition = 'opacity 0.6s ease-out';

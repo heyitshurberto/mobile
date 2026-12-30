@@ -6127,6 +6127,11 @@ const renderLoginPage = () => `
         context.fill();
       };
 
+      const gridRowOffset = (row) => {
+        const broadWave = row * 0.27 + Math.sin(row * 0.037) * 1.9;
+        return tileSize * (0.28 * Math.sin(broadWave) + 0.1 * Math.sin(row * 0.61 + 0.7));
+      };
+
       const draw = () => {
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         const background = context.createLinearGradient(0, 0, 0, height);
@@ -6199,10 +6204,15 @@ const renderLoginPage = () => `
           }
         }
 
-        const gridTravel = travel % tileSize;
+        const gridCycle = Math.floor(travel / tileSize);
+        const gridTravel = travel - gridCycle * tileSize;
         for (let depth = 0; depth < depthCount; depth++) {
-          const near = -0.7 + depth * tileSize - gridTravel;
-          const far = near + tileSize;
+          const row = gridCycle + depth;
+          const baseNear = -0.7 + depth * tileSize - gridTravel;
+          const near = mobile ? baseNear + gridRowOffset(row) : baseNear;
+          const far = mobile
+            ? -0.7 + (depth + 1) * tileSize - gridTravel + gridRowOffset(row + 1)
+            : near + tileSize;
           if (near + cameraDistance < 0.45) continue;
           const fade = Math.exp(-Math.max(0, near) * 0.11);
           const extent = (width * 0.5 + tileSize * 2) * (far + cameraDistance) / focalLength;
@@ -6213,7 +6223,7 @@ const renderLoginPage = () => `
             const centerX = (column + 0.5) * tileSize;
             const elevation = surfaceElevation(centerX, (near + far) * 0.5);
             const shade = (0.026 + Math.max(0, elevation) * 0.055
-              + (Math.abs(depth + column) % 2 === 0 ? 0.009 : 0));
+              + (Math.abs(row + column) % 2 === 0 ? 0.009 : 0));
             drawTile(column, near, far, shade * fade * (mobile ? 1.7 : 1));
           }
 
