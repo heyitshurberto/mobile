@@ -842,6 +842,52 @@
       .pricing-nav { margin-bottom: 34px; }
     }
 
+    @media (max-width: 600px) {
+      .about-nav,
+      .pricing-nav { font-size: 11px; }
+      .about-page h1,
+      .pricing-page h1 { font-size: clamp(30px, 8vw, 36px); }
+      .about-intro,
+      .pricing-intro { font-size: 13px; }
+      .about-principle h2,
+      .pricing-option h2 { font-size: 13px; }
+      .about-principle p { font-size: 11px; }
+      .about-signoff { font-size: 10px; }
+      .pricing-amount { font-size: clamp(30px, 7vw, 36px); }
+      .pricing-period { font-size: 11px; }
+      .pricing-detail { font-size: 10px; }
+      .pricing-payment { font-size: 11px; }
+      .pricing-cta { font-size: 11px; }
+      #contact-options .modal-heading h2 { font-size: 18px; }
+      #contact-options .modal-copy { font-size: 11px; }
+      .contact-option-name { font-size: 11px; }
+      .contact-option-detail { font-size: 9px; }
+    }
+
+    @media (max-width: 600px) and (max-height: 520px) {
+      .about-page,
+      .pricing-page { padding-top: 12px; padding-bottom: 12px; }
+      .about-nav,
+      .pricing-nav { margin-bottom: 12px; }
+      .about-page .about-kicker,
+      .pricing-shell > .about-kicker { margin-bottom: 8px; }
+      .about-page h1,
+      .pricing-page h1 { font-size: clamp(28px, 7vw, 32px); }
+      .about-intro,
+      .pricing-intro { font-size: 12px; }
+      .about-intro { margin: 8px 0 10px; line-height: 1.45; }
+      .about-principles { margin-top: 0; }
+      .about-principle,
+      .about-principle + .about-principle { padding: 8px 10px; }
+      .about-signoff { margin-top: 8px; }
+      .pricing-intro { margin: 8px 0 10px; line-height: 1.5; }
+      .pricing-option { min-height: 140px; padding: 12px; }
+      .pricing-option h2 { margin-bottom: 10px; }
+      .pricing-detail { margin: 5px 0 10px; }
+      .pricing-cta { min-height: 32px; }
+      .pricing-payment { margin-top: 8px; }
+    }
+
     .close-button {
       width: 31px;
       height: 31px;
@@ -1179,6 +1225,7 @@
       let travel = 0;
       let elapsed = 0;
       let lastFrame = 0;
+      let lastDraw = 0;
       let animationFrame = 0;
       let entryTimeout = 0;
       let scrollResumeTimeout = 0;
@@ -1435,7 +1482,10 @@
           elapsed += delta / 1000;
         }
         lastFrame = timestamp;
-        draw();
+        if (width > 600 || !lastDraw || timestamp - lastDraw >= 1000 / 30) {
+          draw();
+          lastDraw = timestamp;
+        }
         animationFrame = window.requestAnimationFrame(animate);
       };
 
@@ -1445,6 +1495,7 @@
         if (animationFrame) window.cancelAnimationFrame(animationFrame);
         animationFrame = 0;
         lastFrame = 0;
+        lastDraw = 0;
       };
 
       const start = () => {
@@ -1572,7 +1623,7 @@
           }
 
           const startTime = window.performance.now();
-          const duration = 650;
+          const duration = window.matchMedia('(max-width: 600px)').matches ? 400 : 650;
           const step = timestamp => {
             const progress = Math.min(1, (timestamp - startTime) / duration);
             const eased = progress * progress * (3 - 2 * progress);
