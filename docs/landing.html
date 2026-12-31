@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090909">
   <script>
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    if (location.hash === '#about' || location.hash === '#top') {
+    if (location.hash === '#about' || location.hash === '#pricing' || location.hash === '#top') {
       history.replaceState(history.state, '', location.pathname + location.search);
     }
   </script>
@@ -340,7 +340,11 @@
         font-size: 11px;
       }
 
-      .laptop-art { top: 50%; left: 4%; width: min(92%, 55svh); }
+      .laptop-art {
+        top: 60%;
+        left: calc(50% - min(46%, 27.5svh));
+        width: min(92%, 55svh);
+      }
     }
 
     @media (max-width: 900px) and (orientation: portrait) {
@@ -482,7 +486,7 @@
     }
 
     #contact-options {
-      background: rgba(3,4,6,.78);
+      background: rgba(18,18,18,.78);
       backdrop-filter: none;
     }
 
@@ -493,7 +497,7 @@
       padding: 29px;
       border-color: rgba(255,255,255,.13);
       border-radius: 14px;
-      background: linear-gradient(145deg, rgba(31,32,36,.97), rgba(13,14,17,.98));
+      background: linear-gradient(145deg, rgba(34,34,34,.97), rgba(14,14,14,.98));
       box-shadow: 0 28px 90px rgba(0,0,0,.66), 0 0 0 1px rgba(255,255,255,.025);
       animation: contact-card-enter .14s cubic-bezier(.2,.7,.2,1) both;
     }
@@ -676,6 +680,130 @@
       letter-spacing: .02em;
     }
 
+    .pricing-page {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      align-items: center;
+      padding: clamp(38px, 6vw, 76px) 24px;
+      background: transparent;
+    }
+
+    .pricing-shell {
+      width: min(1000px, 100%);
+      margin: 0 auto;
+    }
+
+    .pricing-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: clamp(40px, 7vh, 60px);
+      color: #a7a7ad;
+      font-size: 12px;
+    }
+
+    .pricing-nav a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .pricing-nav a:hover { opacity: .8; transform: translateY(-1px); }
+
+    .pricing-page h1 {
+      margin: 0;
+      color: #f4f4f5;
+      font-size: clamp(38px, 6.4vw, 72px);
+      font-weight: 650;
+      letter-spacing: -.055em;
+      line-height: 1.02;
+    }
+
+    .pricing-intro {
+      margin: 18px 0 34px;
+      color: #c1c1c6;
+      font-size: clamp(14px, 1.5vw, 16px);
+      line-height: 1.7;
+    }
+
+    .pricing-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .pricing-option {
+      display: flex;
+      min-height: 220px;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: clamp(20px, 3vw, 30px);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 10px;
+      background: rgba(8,9,11,.36);
+      backdrop-filter: blur(7px);
+    }
+
+    .pricing-option h2 {
+      margin: 0 0 20px;
+      color: #ededf0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .pricing-amount {
+      color: #f4f4f5;
+      font-size: clamp(34px, 5vw, 48px);
+      font-weight: 600;
+      letter-spacing: -.05em;
+      line-height: 1;
+    }
+
+    .pricing-period {
+      margin-left: 5px;
+      color: #a9a9af;
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+
+    .pricing-detail {
+      margin: 12px 0 22px;
+      color: #a9a9af;
+      font-size: 11px;
+    }
+
+    .pricing-cta {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      justify-content: center;
+      margin-top: auto;
+      padding: 0 14px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 6px;
+      background: rgba(255,255,255,.08);
+      color: #f4f4f5;
+      font-size: 12px;
+      text-decoration: none;
+    }
+
+    .pricing-cta:hover { background: rgba(255,255,255,.14); }
+
+    .pricing-payment {
+      margin: 20px 0 0;
+      color: #a9a9af;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .pricing-payment a {
+      color: #e5e5e8;
+      text-decoration-color: rgba(229,229,232,.4);
+      text-underline-offset: 3px;
+    }
+
     @media (max-width: 900px) {
       .about-page { padding: 30px 18px 45px; }
       .about-nav { margin-bottom: 46px; }
@@ -683,6 +811,35 @@
       .about-principle,
       .about-principle + .about-principle { min-height: 0; padding: 17px 12px; border-left: 0; }
       .about-principle + .about-principle { border-top: 1px solid rgba(255,255,255,.12); }
+      .pricing-page { padding: 30px 18px 45px; }
+      .pricing-nav { margin-bottom: 40px; }
+      .pricing-options { grid-template-columns: 1fr; }
+      .pricing-option { min-height: 200px; }
+    }
+
+    @media (max-height: 760px) {
+      .about-page { padding-top: 20px; padding-bottom: 20px; }
+      .about-nav { margin-bottom: 18px; }
+      .about-page .about-kicker { margin-bottom: 10px; }
+      .about-intro { margin: 12px 0 16px; line-height: 1.5; }
+      .about-principles { margin-top: 4px; }
+      .about-principle,
+      .about-principle + .about-principle { padding: 12px; }
+      .about-signoff { margin-top: 14px; }
+      .pricing-page { padding-top: 14px; padding-bottom: 14px; }
+      .pricing-nav { margin-bottom: 20px; }
+      .pricing-shell > .about-kicker { margin-bottom: 10px; }
+      .pricing-page h1 { font-size: clamp(32px, 5.2vw, 58px); }
+      .pricing-intro { margin: 10px 0 18px; }
+      .pricing-option { min-height: 160px; padding: 18px; }
+      .pricing-option h2 { margin-bottom: 14px; }
+      .pricing-detail { margin: 8px 0 14px; }
+      .pricing-payment { margin-top: 12px; }
+    }
+
+    @media (min-width: 901px) and (max-height: 760px) {
+      .about-nav,
+      .pricing-nav { margin-bottom: 34px; }
     }
 
     .close-button {
@@ -842,8 +999,10 @@
       .landing-topbar a,
       .landing-request,
       .about-nav a,
+      .pricing-nav a,
       #contact-options .close-button,
       .contact-option,
+      .pricing-cta,
       .submit-button,
       .landing-request kbd {
         transition: none;
@@ -863,6 +1022,7 @@
         <span class="landing-home" aria-hidden="true"><img src="logo.jpeg" alt=""></span>
         <div class="landing-nav-links">
           <a class="landing-nav-link" href="#about">About</a>
+          <a class="landing-nav-link" href="#pricing">Pricing</a>
           <a class="landing-nav-link" href="#contact-options" id="contactHint">Contact</a>
         </div>
         <a class="landing-login" href="/login">
@@ -895,7 +1055,7 @@
     <div class="about-shell">
       <nav class="about-nav" aria-label="About navigation">
         <a href="#top">← Back to landing</a>
-        <a href="/login">Dashboard login →</a>
+        <a href="#pricing">Pricing →</a>
       </nav>
       <p class="about-kicker">Pleromic Capital / About</p>
       <h1 id="aboutTitle">Less noise.<br>More room to think.</h1>
@@ -915,6 +1075,33 @@
         </article>
       </div>
       <p class="about-signoff">Do one thing well: bring the signal into context.</p>
+    </div>
+  </section>
+
+  <section class="pricing-page" id="pricing" aria-labelledby="pricingTitle">
+    <div class="pricing-shell">
+      <nav class="pricing-nav" aria-label="Pricing navigation">
+        <a href="#top">← Back to home</a>
+        <a href="#about">← Back to about</a>
+      </nav>
+      <p class="about-kicker">Pleromic Capital / Pricing</p>
+      <h1 id="pricingTitle">Straightforward pricing.</h1>
+      <p class="pricing-intro">Choose monthly access or save with annual billing. No contract required.</p>
+      <div class="pricing-options">
+        <article class="pricing-option">
+          <h2>Monthly</h2>
+          <div class="pricing-amount">$299<span class="pricing-period">/ month</span></div>
+          <p class="pricing-detail">Billed monthly.</p>
+          <a class="pricing-cta" href="#request-access">Request access</a>
+        </article>
+        <article class="pricing-option">
+          <h2>Annual</h2>
+          <div class="pricing-amount">$2,190<span class="pricing-period">/ year</span></div>
+          <p class="pricing-detail">($182.50/month)</p>
+          <a class="pricing-cta" href="#request-access">Request access</a>
+        </article>
+      </div>
+      <p class="pricing-payment">Flexible payment arrangements available on request. <a href="#contact-options" id="pricingContactHint">Enquire</a></p>
     </div>
   </section>
 
@@ -1082,7 +1269,7 @@
         return [
           width / 2 + x * scale,
           height * (mobile ? 0.24 : 0.43)
-            + height * (mobile ? 1.8 : 1.65) / distance
+            +             height * (mobile ? 2.15 : 1.65) / distance
             - elevation * scale * (mobile ? 0.74 : 0.62)
         ];
       };
@@ -1353,13 +1540,15 @@
 
     (() => {
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const links = document.querySelectorAll('a[href="#about"], a[href="#top"]');
+      const links = document.querySelectorAll('a[href="#about"], a[href="#pricing"], a[href="#top"]');
       let frame = 0;
+      let previousScrollBehavior = '';
 
       const cancelScroll = () => {
         if (!frame) return;
         window.cancelAnimationFrame(frame);
         frame = 0;
+        document.documentElement.style.scrollBehavior = previousScrollBehavior;
         document.dispatchEvent(new Event('landing-scroll-transition-end'));
       };
 
@@ -1374,6 +1563,8 @@
           event.preventDefault();
           cancelScroll();
           document.dispatchEvent(new Event('landing-scroll-transition-start'));
+          previousScrollBehavior = document.documentElement.style.scrollBehavior;
+          document.documentElement.style.scrollBehavior = 'auto';
           const startY = window.scrollY;
           const targetY = startY + target.getBoundingClientRect().top;
           if (window.location.hash) {
@@ -1387,11 +1578,12 @@
             const eased = progress * progress * (3 - 2 * progress);
             window.scrollTo({
               top: startY + (targetY - startY) * eased,
-              behavior: 'instant'
+              behavior: 'auto'
             });
             if (progress < 1) frame = window.requestAnimationFrame(step);
             else {
               frame = 0;
+              document.documentElement.style.scrollBehavior = previousScrollBehavior;
               document.dispatchEvent(new Event('landing-scroll-transition-end'));
             }
           };
@@ -1412,6 +1604,7 @@
     const requestModal = document.getElementById('request-access');
     const contactModal = document.getElementById('contact-options');
     const contactHint = document.getElementById('contactHint');
+    const pricingContactHint = document.getElementById('pricingContactHint');
     const requestForm = document.getElementById('requestForm');
     const requestName = document.getElementById('requestName');
     const formStatus = document.getElementById('formStatus');
@@ -1449,11 +1642,15 @@
     }
 
     document.getElementById('requestHint').addEventListener('click', openRequestModal);
+    document.querySelectorAll('.pricing-cta').forEach(link => {
+      link.addEventListener('click', openRequestModal);
+    });
     document.getElementById('closeRequest').addEventListener('click', closeRequestModal);
     requestModal.addEventListener('click', event => {
       if (event.target === requestModal) closeRequestModal();
     });
     contactHint.addEventListener('click', openContactModal);
+    pricingContactHint.addEventListener('click', openContactModal);
     document.getElementById('closeContact').addEventListener('click', closeContactModal);
     contactModal.addEventListener('click', event => {
       if (event.target === contactModal) closeContactModal();
@@ -1496,7 +1693,7 @@
         if (!response.ok || !result.success) {
           throw new Error(result.error || 'Could not submit your request. Please try again.');
         }
-        formStatus.textContent = 'Request received. We’ll be in touch by email.';
+        formStatus.textContent = 'Request received. We’ll review your request and reply within 1–2 business days.';
         formStatus.classList.add('success');
         requestForm.reset();
       } catch (error) {
