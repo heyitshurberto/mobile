@@ -341,7 +341,7 @@
       }
 
       .laptop-art {
-        top: 60%;
+        top: 55%;
         left: calc(50% - min(46%, 27.5svh));
         width: min(92%, 55svh);
       }
@@ -844,6 +844,27 @@
 
     @media (max-width: 600px) {
       .landing-nav-link { font-size: 11px; }
+      .about-nav,
+      .pricing-nav { font-size: 10px; }
+      .about-page h1,
+      .pricing-page h1 { font-size: clamp(28px, 7vw, 34px); }
+      .about-page .about-kicker,
+      .pricing-shell > .about-kicker { font-size: 10px; }
+      .about-intro,
+      .pricing-intro { font-size: 12px; }
+      .about-principle h2,
+      .pricing-option h2 { font-size: 12px; }
+      .about-principle p { font-size: 11px; }
+      .about-signoff { font-size: 10px; }
+      .pricing-amount { font-size: clamp(28px, 6.8vw, 34px); }
+      .pricing-period,
+      .pricing-detail { font-size: 10px; }
+      .pricing-payment { font-size: 11px; }
+      .pricing-cta { font-size: 11px; }
+      #contact-options .modal-heading h2 { font-size: 17px; }
+      #contact-options .modal-copy { font-size: 11px; }
+      .contact-option-name { font-size: 11px; }
+      .contact-option-detail { font-size: 9px; }
     }
 
     @media (max-width: 600px) and (max-height: 520px) {
@@ -853,6 +874,8 @@
       .pricing-nav { margin-bottom: 8px; }
       .about-page .about-kicker,
       .pricing-shell > .about-kicker { margin-bottom: 6px; }
+      .about-page h1,
+      .pricing-page h1 { font-size: clamp(26px, 6.6vw, 30px); }
       .about-intro { margin: 4px 0 6px; line-height: 1.35; }
       .about-principles { margin-top: 0; }
       .about-principle,
