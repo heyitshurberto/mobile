@@ -342,8 +342,8 @@
 
       .laptop-art {
         top: 50%;
-        left: calc(50% - min(46%, 27.5svh));
-        width: min(92%, 55svh);
+        left: calc(50% - min(50%, 32.5svh));
+        width: min(100%, 65svh);
       }
     }
 
@@ -1563,7 +1563,19 @@
       const useMobileScrollAnimation = window.matchMedia(
         '(max-width: 950px), (max-width: 1366px) and (hover: none) and (pointer: coarse)'
       ).matches;
-      if (!laptop || !landing || (CSS.supports('animation-timeline: view()') && !useMobileScrollAnimation)) return;
+      if (!laptop || !landing) return;
+      if (useMobileScrollAnimation) {
+        const request = document.querySelector('.landing-request');
+        const scene = laptop.parentElement;
+        const positionLaptop = () => {
+          laptop.style.top = `${request.getBoundingClientRect().bottom
+            - scene.getBoundingClientRect().top + 16}px`;
+        };
+        positionLaptop();
+        window.addEventListener('resize', positionLaptop, { passive: true });
+        new ResizeObserver(positionLaptop).observe(document.querySelector('.landing-copy'));
+      }
+      if (CSS.supports('animation-timeline: view()') && !useMobileScrollAnimation) return;
 
       let frame = 0;
       const update = () => {
